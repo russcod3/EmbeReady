@@ -14,147 +14,159 @@
 
 import { escapeHtml } from './utils.js';
 import { mapSymbolMarkup } from './map-symbols.js';
+import { fetchFireStations } from './api.js';
 
 // ── DATA: HOSPITALS ──────────────────────────────────────────────────────────
 // Sources: Wikipedia, Nominatim OSM, batangascity.gov.ph, mapcarta.com
 export const HOSPITALS = [
     {
-        id: 'hosp-01',
-        name: 'Batangas Medical Center',
-        shortName: 'BatMC',
-        type: 'Government Tertiary Hospital',
-        address: 'Bihi Road, Kumintang Ibaba, Batangas City',
-        lat: 13.7670127,
-        lng: 121.0667828,
-        phone: '(043) 723-2780',
-        level: 'Level 3'
+        "id": "hosp-01",
+        "name": "Batangas Medical Center",
+        "shortName": "BatMC",
+        "type": "Government Tertiary Hospital",
+        "address": "Bihi Road, Kumintang Ibaba, Batangas City",
+        "lat": 13.7670127,
+        "lng": 121.0667828,
+        "phone": "(043) 740-8307",
+        "level": "Level 3"
     },
     {
-        id: 'hosp-02',
-        name: 'Batangas Regional Hospital',
-        shortName: 'BRH',
-        type: 'Government Regional Hospital',
-        address: 'Kumintang Ibaba, Batangas City',
-        lat: 13.7671142,
-        lng: 121.0671008,
-        phone: '(043) 723-1433',
-        level: 'Regional'
+        "id": "hosp-03",
+        "name": "St. Patrick's Hospital Medical Center",
+        "shortName": "SPHMC",
+        "type": "Private Tertiary Hospital",
+        "address": "Lopez Jaena, Poblacion, Batangas City",
+        "lat": 13.7555759,
+        "lng": 121.0602738,
+        "phone": "(043) 723-7089",
+        "level": "Level 3"
     },
     {
-        id: 'hosp-03',
-        name: "St. Patrick's Hospital Medical Center",
-        shortName: 'SPHMC',
-        type: 'Private Tertiary Hospital',
-        address: 'Lopez Jaena St., Poblacion, Batangas City',
-        lat: 13.7555759,
-        lng: 121.0602738,
-        phone: '(043) 723-0303',
-        level: 'Level 3'
+        "id": "hosp-04",
+        "name": "Batangas Healthcare Specialists Medical Center",
+        "shortName": "BHSMC",
+        "type": "Private Medical Center",
+        "address": "Diversion Road, Alangilan, Batangas City",
+        "lat": 13.7875242,
+        "lng": 121.0604261,
+        "phone": "(043) 403-8642",
+        "level": "Level 2"
     },
     {
-        id: 'hosp-04',
-        name: 'Batangas Healthcare Specialists Medical Center',
-        shortName: 'BHSMC',
-        type: 'Private Medical Center',
-        address: 'Batangas Diversion Road, Barangay Alangilan, Batangas City',
-        lat: 13.7875242,
-        lng: 121.0604261,
-        phone: '(043) 702-1700',
-        level: 'Level 2'
+        "id": "hosp-05",
+        "name": "United Doctors of St. Camillus de Lellis Hospital and Medical Center",
+        "shortName": "St. Camillus",
+        "type": "Private Level 2 Hospital",
+        "address": "Diversion Road, Bolbok, Batangas City",
+        "lat": 13.7821378,
+        "lng": 121.055895,
+        "phone": "(043) 740-3087",
+        "level": "Level 2"
     },
     {
-        id: 'hosp-05',
-        name: 'United Doctors of St. Camillus de Lellis Hospital',
-        shortName: 'St. Camillus',
-        type: 'Private Level 2 Hospital',
-        address: 'Batangas Diversion Road, Barangay Bolbok, Batangas City',
-        lat: 13.7821378,
-        lng: 121.0558950,
-        phone: '(043) 740-1888',
-        level: 'Level 2'
+        "id": "hosp-06",
+        "name": "Golden Gate Batangas Hospital Inc",
+        "shortName": "Golden Gate",
+        "type": "Private General Hospital",
+        "address": "P. Prieto, Poblacion, Batangas City",
+        "lat": 13.7575485,
+        "lng": 121.0617604,
+        "phone": "(043) 723-2508",
+        "level": "Level 1"
     },
     {
-        id: 'hosp-06',
-        name: 'Golden Gate General Hospital',
-        shortName: 'Golden Gate',
-        type: 'Private General Hospital',
-        address: 'P. Prieto St., Poblacion, Batangas City',
-        lat: 13.7575485,
-        lng: 121.0617604,
-        phone: '(043) 723-7979',
-        level: 'Level 1'
-    },
-    {
-        id: 'hosp-07',
-        name: 'Jesus of Nazareth Hospital',
-        shortName: 'JNH',
-        type: 'Private Hospital',
-        address: 'Gov. Antonio Carpio Road, Gulod Labac, Batangas City',
-        lat: 13.75933,
-        lng: 121.07699,
-        phone: '(043) 723-5291',
-        level: 'Level 1'
+        "id": "hosp-07",
+        "name": "Jesus of Nazareth Hospital",
+        "shortName": "JNH",
+        "type": "Private Hospital",
+        "address": "Gov. Antonio Carpio Rd, Batangas City",
+        "lat": 13.75933,
+        "lng": 121.07699,
+        "phone": "(043) 723-4144",
+        "level": "Level 1"
     }
 ];
 
 // ── DATA: FIRE STATIONS ───────────────────────────────────────────────────────
 // Sources: Nominatim OSM, Bing Maps search (screenshot provided by user),
 //          BFP Batangas City official records, mapcarta.com
+// Local fallback uses the same reviewed catalogue as the server.
 export const FIRE_STATIONS = [
     {
-        id: 'fire-01',
-        name: 'Batangas City Central Fire Station',
-        shortName: 'Central FS',
-        type: 'BFP Main Station',
-        address: 'Central area, Batangas City',
-        lat: 13.7549782,
-        lng: 121.0514213,
-        phone: '(043) 723-0122',
-        coverage: 'City-wide'
+        "id": "fire-01",
+        "name": "Batangas City Central Fire Station",
+        "shortName": "Central FS",
+        "type": "BFP Main Station",
+        "address": "Bauan-Batangas Provincial Rd, Batangas City",
+        "lat": 13.7549782,
+        "lng": 121.0514213,
+        "coverage": "City-wide",
+        "phoneNumbers": [
+            {
+                "label": "Mobile",
+                "phone_display": "0915-602-1984",
+                "phone_dialable": "+639156021984"
+            }
+        ],
+        "locationSource": "Existing map coordinates preserved",
+        "contactSource": "Lists.pdf supplied by the project owner"
     },
     {
-        id: 'fire-02',
-        name: 'Batangas City Poblacion Fire Substation',
-        shortName: 'Poblacion Substation',
-        type: 'BFP Substation',
-        address: 'Poblacion, Batangas City',
-        lat: 13.7525,
-        lng: 121.0515,
-        phone: '(043) 723-0123',
-        coverage: 'Poblacion area'
+        "id": "fire-02",
+        "name": "Poblacion Fire Substation",
+        "shortName": "Poblacion Substation",
+        "type": "BFP Substation",
+        "address": "37 Rizal Ave, Batangas City",
+        "lat": 13.7525,
+        "lng": 121.0515,
+        "coverage": "Poblacion area",
+        "phoneNumbers": [
+            {
+                "label": "Landline",
+                "phone_display": "(043) 301-7996",
+                "phone_dialable": "+63433017996"
+            }
+        ],
+        "locationSource": "Existing map coordinates preserved",
+        "contactSource": "Lists.pdf supplied by the project owner"
     },
     {
-        id: 'fire-03',
-        name: 'Batangas Fire Station (North)',
-        shortName: 'North FS',
-        type: 'BFP Station',
-        address: 'Northern Batangas City',
-        lat: 13.7858,
-        lng: 121.0672,
-        phone: '(043) 723-0124',
-        coverage: 'North Batangas'
+        "id": "fire-06",
+        "name": "Batangas Filipino Chinese Volunteer Fire Brigade, Inc.",
+        "shortName": "Fil-Chinese Volunteer Fire Brigade",
+        "type": "Volunteer Fire Brigade",
+        "address": "31 B. Luna, Poblacion, Batangas City",
+        "lat": 13.75668,
+        "lng": 121.05587,
+        "coverage": "Batangas City",
+        "phoneNumbers": [
+            {
+                "label": "Landline",
+                "phone_display": "(043) 776-5911",
+                "phone_dialable": "+63437765911"
+            }
+        ],
+        "locationSource": "https://www.openstreetmap.org/way/813702444",
+        "contactSource": "Lists.pdf supplied by the project owner"
     },
     {
-        id: 'fire-04',
-        name: 'Bauan Fire Station',
-        shortName: 'Bauan FS',
-        type: 'BFP Station',
-        address: 'Bauan, Batangas',
-        lat: 13.7928,
-        lng: 121.0038,
-        phone: '(043) 727-0116',
-        coverage: 'Bauan municipality'
-    },
-    {
-        id: 'fire-05',
-        name: 'Ibaan Fire Station',
-        shortName: 'Ibaan FS',
-        type: 'BFP Station',
-        address: 'Ibaan, Batangas',
-        lat: 13.8175,
-        lng: 121.1308,
-        phone: '(043) 740-0117',
-        coverage: 'Ibaan municipality'
+        "id": "fire-07",
+        "name": "Alangilan Fire Substation",
+        "shortName": "Alangilan FS",
+        "type": "BFP Substation",
+        "address": "National Highway, Alangilan, Batangas City",
+        "lat": 13.78404,
+        "lng": 121.06872,
+        "coverage": "Alangilan area",
+        "phoneNumbers": [
+            {
+                "label": "Landline",
+                "phone_display": "(043) 723-0124",
+                "phone_dialable": "+63437230124"
+            }
+        ],
+        "locationSource": "User map screenshot; https://www.openstreetmap.org/node/4898844931",
+        "contactSource": "Lists.pdf supplied by the project owner"
     }
 ];
 
@@ -290,6 +302,8 @@ function buildHospitalPopup(h) {
 }
 
 function buildFireStationPopup(fs) {
+    const phones = fs.phoneNumbers || [{ label: 'Phone', phone_display: fs.phone,
+        phone_dialable: String(fs.phone || '').replace(/[^0-9+]/g, '') }];
     return `
         <div class="infra-popup infra-popup-firestation">
             <div class="infra-popup-header">
@@ -308,10 +322,11 @@ function buildFireStationPopup(fs) {
                     <span class="infra-popup-label">Coverage</span>
                     <span class="infra-popup-value" style="color:#f97316;font-weight:700;">${escapeHtml(fs.coverage)}</span>
                 </div>
+                ${phones.map(phone => `
                 <div class="infra-popup-row">
-                    <span class="infra-popup-label">Phone</span>
-                    <span class="infra-popup-value"><a href="tel:${fs.phone}" style="color:#fb923c;text-decoration:none;">${escapeHtml(fs.phone)}</a></span>
-                </div>
+                    <span class="infra-popup-label">${escapeHtml(phone.label)}</span>
+                    <span class="infra-popup-value"><a href="tel:${escapeHtml(String(phone.phone_dialable || '').replace(/[^0-9+]/g, ''))}" style="color:#fb923c;text-decoration:none;">${escapeHtml(phone.phone_display)}</a></span>
+                </div>`).join('')}
                 <div class="infra-popup-row">
                     <span class="infra-popup-label">Emergency</span>
                     <span class="infra-popup-value" style="color:#ef4444;font-weight:700;"><a href="tel:911" style="color:#ef4444;text-decoration:none;">📞 911</a></span>
@@ -327,7 +342,7 @@ function buildFireStationPopup(fs) {
  * initInfrastructure(mapInstance)
  * Must be called after the Leaflet map is initialized.
  */
-export function initInfrastructure(mapInstance) {
+export async function initInfrastructure(mapInstance) {
     _map = mapInstance;
 
     // Create layer groups (hidden by default — not added to map yet)
@@ -357,13 +372,30 @@ export function initInfrastructure(mapInstance) {
 
     // Populate fire station layer
     for (const fs of FIRE_STATIONS) {
-        const marker = L.marker([fs.lat, fs.lng], { icon: buildInfrastructureIcon('firestation'), title: fs.name, alt: fs.name, zIndexOffset: 300 });
-        marker.bindPopup(buildFireStationPopup(fs), { maxWidth: 300, className: 'infra-leaflet-popup' });
-        marker.bindTooltip(`<span style="font-family:monospace;font-size:11px;">${fs.shortName}</span>`, {
-            direction: 'top', offset: [0, -16], opacity: 0.95
-        });
-        _fireStationLayer.addLayer(marker);
+        addFireStationMarker(fs);
     }
+
+    try {
+        const additional = await fetchFireStations();
+        for (const station of additional) {
+            if (typeof station.id !== 'string' || !Number.isFinite(station.lat) ||
+                !Number.isFinite(station.lng) || !Array.isArray(station.phoneNumbers)) continue;
+            if (FIRE_STATIONS.some(existing => existing.id === station.id)) continue;
+            FIRE_STATIONS.push(station);
+            addFireStationMarker(station);
+        }
+    } catch (error) {
+        console.warn('[Infrastructure] Could not load additional fire stations:', error.message);
+    }
+}
+
+function addFireStationMarker(fs) {
+    const marker = L.marker([fs.lat, fs.lng], { icon: buildInfrastructureIcon('firestation'), title: fs.name, alt: fs.name, zIndexOffset: 300 });
+    marker.bindPopup(buildFireStationPopup(fs), { maxWidth: 300, className: 'infra-leaflet-popup' });
+    marker.bindTooltip(`<span style="font-family:monospace;font-size:11px;">${escapeHtml(fs.shortName)}</span>`, {
+        direction: 'top', offset: [0, -16], opacity: 0.95
+    });
+    _fireStationLayer.addLayer(marker);
 }
 
 /**

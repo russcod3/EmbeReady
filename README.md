@@ -12,6 +12,8 @@ Map levels are independent switches backed by one Set. All is derived from the f
 
 See [SETUP-CONTENT.md](SETUP-CONTENT.md) for configuration. Run `npm start` and open `http://localhost:3000`. Run `npm test` for isolated assessment, reporting, quota-preservation and pin-preservation checks.
 
+See [SECURITY-IMPLEMENTATION.md](SECURITY-IMPLEMENTATION.md) for upload validation, private report ownership, authorized AI retries, resource limits, and deployment steps. Run `npm run test:security` for the isolated security checks. Node.js 20.9 or later is required; Node.js 24 is recommended.
+
 Run `npm run test:ui` for the filter walkthrough, all 16 combinations, dropdown interactions, refresh races, tip persistence, translation keys and assessment display checks. This suite uses local fixtures, sends no HTTP/API requests and never opens the application database.
 
 The top navigation places language and the persisted light/dark Eclipse theme control on the right, outside the filter card. A shared FAQ button stays fixed at the lower-right corner on both homepage and map and uses the report liquid reveal. Compact 38px level chips use a glow and separate corner remove buttons. Successful saved reports play the Figma-derived check/rings and a one-shot canvas ember burst; pending or failed saves never trigger it. Motion respects reduced-motion preferences. Figma assets are stored under `public/images/motion/`.
@@ -28,6 +30,6 @@ The optional photo check runs locally with an Apache-licensed ONNX classifier. I
 
 Deletion always requires a confirmation dialog and a reason. It removes the selected hazard, its reports and related evidence, and its uploaded photo when no other hazard uses it. A private deletion log retains the reference, reviewer, reason, and time. **All hazards** also lets an admin remove a hazard confirmed to no longer exist. Existing reports, saved Gemini assessments, and unrelated pins are preserved.
 
-The map filter explanation has a persistent **Got it** dismissal. Preparedness tabs have left/right overflow arrows on hover or keyboard focus; touch devices show the available arrows directly. Map zoom uses smaller increments and smoother marker hover transitions.
+The map filter explanation reappears on every refresh. **Got it** hides it for the current page load. The separate first-visit tip still remembers its dismissal. Preparedness tabs have left/right overflow arrows on hover or keyboard focus; touch devices show the available arrows directly. Map zoom uses smaller increments and smoother marker hover transitions.
 
 Run `npm test` for reporting, review, deletion, photo-cache, threshold, filter, and assessment checks. Integration tests use isolated databases and stub Gemini calls.

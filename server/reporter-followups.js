@@ -3,7 +3,7 @@
 const express = require('express');
 const { createHash, randomBytes } = require('node:crypto');
 const rateLimit = require('express-rate-limit');
-const multer = require('multer');
+const { uploadParser, validateImage } = require('./report-uploads');
 const db = require('./db');
 const { fail } = require('./admin-auth');
 const { isWithinBatangas } = require('./report-validation');
@@ -15,21 +15,9 @@ const lookup = db.prepare(`
         expires_at <= datetime('now') AS expired
     FROM reporter_followups WHERE token_hash = ?
 `);
-const upload = multer({
-    storage: multer.memoryStorage(),
-    limits: { fileSize: 3 * 1024 * 1024, files: 1, fields: 3, fieldSize: 3000, parts: 5 }
-}).single('photo');
 
 function hash(token) {
     return createHash('sha256').update(token).digest('hex');
-}
-
-function imageType(buffer) {
-    if (buffer.length < 12) return null;
-    if (buffer.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff]))) return 'image/jpeg';
-    if (buffer.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return 'image/png';
-    if (buffer.subarray(0, 4).toString() === 'RIFF' && buffer.subarray(8, 12).toString() === 'WEBP') return 'image/webp';
-    return null;
 }
 
 publicRouter.use((req, res, next) => {
@@ -54,9 +42,8 @@ publicRouter.get('/', (req, res) => {
 publicRouter.post('/', (req, res, next) => {
     if (req.followup.replied_at) return fail(res, 409, 'A reply was already submitted through this link.');
     if (!req.is('multipart/form-data')) return fail(res, 415, 'Submit the reply using the private form.');
-    upload(req, res, error => {
-        if (error instanceof multer.MulterError) return fail(res, 400, 'Submit one JPG, PNG, or WebP photo up to 3 MB and a short reply.');
-        if (error) return fail(res, 400, 'The upload could not be read. Try submitting again.');
+    next();
+}, uploadParser({ followup: true }), async (req, res, next) => {
         try {
             const { reply = '', lat = '', lng = '' } = req.body ?? {};
             if (typeof reply !== 'string' || reply.length > 2000 || typeof lat !== 'string' || typeof lng !== 'string') {
@@ -67,8 +54,8 @@ publicRouter.post('/', (req, res, next) => {
             const longitude = lng.trim() ? Number(lng) : NaN;
             if (hasPin && !isWithinBatangas(latitude, longitude)) return fail(res, 400, 'Enter both coordinates within Batangas City.');
             const bytes = req.file?.buffer ?? null;
-            const mime = bytes ? imageType(bytes) : null;
-            if (bytes && !mime) return fail(res, 400, 'Choose a JPG, PNG, or WebP photo.');
+            await validateImage(req.file);
+            const mime = bytes ? req.file.mimetype : null;
             if (!reply.trim() && !hasPin && !bytes) return fail(res, 400, 'Add a reply, coordinates, or a photo.');
             const result = db.prepare(`
                 UPDATE reporter_followups SET reply = ?, reply_lat = ?, reply_lng = ?, photo_mime = ?,
@@ -78,9 +65,12 @@ publicRouter.post('/', (req, res, next) => {
             if (!result.changes) return fail(res, 409, 'This link has already been used, replaced, or expired.');
             res.status(201).json({ success: true });
         } catch (err) {
+            if (err.status) {
+                if (err.status === 503) res.set('Retry-After', '5');
+                return fail(res, err.status, err.message);
+            }
             next(err);
         }
-    });
 });
 
 const list = db.prepare(`

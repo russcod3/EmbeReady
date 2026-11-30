@@ -3,11 +3,21 @@ const {test,before,after}=require('node:test');const assert=require('node:assert
 const testDir=fs.mkdtempSync(path.join(os.tmpdir(),'embeready-report-tests-'));process.env.DB_PATH=path.join(testDir,'reports.db');process.env.RATE_LIMIT_MAX='100';process.env.GEMINI_API_KEY='test-only-key';process.env.GEMINI_MODEL='gemini-test';process.env.ADMIN_PASSWORD='test-8pw';
 const db=require('./db'),ai=require('./ai'),service=require('./assessment-service');let server,base;
 const result=()=>({assessment:{overall_score:75,assessed_level:'heavy',factors_json:'{}',confidence_level:'medium',reasoning_summary:'Test assessment.',engine:'llm',model_version:'gemini-test',score_range:{min:75,max:75},missing_information:[],action_priority:'prompt',evidence_coverage:100},plan:{...Object.fromEntries(['before_steps','during_steps','after_steps','evacuation_tips','prohibited_actions'].map(k=>[k+'_json','["Stay clear.","Contact responders."]'])),local_context_notes:'Test only.'}});
-before(async()=>{db.prepare('INSERT INTO barangays(id,name,classification,center_lat,center_lng) VALUES(1,?,?,?,?)').run('Test barangay','urban',13.7565,121.0583);const app=express();app.use(express.json());app.use('/api/reports',require('./routes/reports'));app.use('/api/hazards',require('./routes/hazards'));app.use('/api/assessments',require('./routes/assessments'));app.use('/api/admin',require('./routes/admin'));app.use('/api/report-follow-up',require('./reporter-followups').publicRouter);server=await new Promise(resolve=>{const running=app.listen(0,'127.0.0.1',()=>resolve(running));});base=`http://127.0.0.1:${server.address().port}`;});
+before(async()=>{db.prepare('INSERT INTO barangays(id,name,classification,center_lat,center_lng) VALUES(1,?,?,?,?)').run('Test barangay','urban',13.7565,121.0583);const app=express();app.use(express.json());app.use('/api/reports',require('./routes/reports'));app.use('/api/hazards',require('./routes/hazards'));app.use('/api/contacts',require('./routes/contacts'));app.use('/api/assessments',require('./routes/assessments'));app.use('/api/admin',require('./routes/admin'));app.use('/api/report-follow-up',require('./reporter-followups').publicRouter);server=await new Promise(resolve=>{const running=app.listen(0,'127.0.0.1',()=>resolve(running));});base=`http://127.0.0.1:${server.address().port}`;});
 after(async()=>{await service.waitForIdle();await new Promise(resolve=>server.close(resolve));db.close();assert.equal(path.dirname(path.resolve(testDir)),path.resolve(os.tmpdir()));assert.ok(path.basename(testDir).startsWith('embeready-report-tests-'));fs.rmSync(testDir,{recursive:true,force:true});});
 const post=async(body,route='/api/reports')=>{const r=await fetch(base+route,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});return{status:r.status,body:await r.json()};};
 const get=async route=>(await(await fetch(base+route)).json()).data;
 const report=patch=>({reported_level:'low',category:'faulty_wiring',title:'Sparking wires near a house',lat:13.756512345,lng:121.058312345,...patch});
+
+test('the public station directory returns the saved volunteer-brigade pin and the PDF phone line', async () => {
+    const stations = await get('/api/contacts/fire-stations');
+    const brigade = stations.find(station => station.id === 'fire-06');
+    assert.equal(brigade.name, 'Batangas Filipino Chinese Volunteer Fire Brigade, Inc.');
+    assert.deepEqual([brigade.lat, brigade.lng], [13.75668, 121.05587]);
+    assert.deepEqual(brigade.phoneNumbers.map(phone => phone.phone_dialable), ['+63437765911']);
+    const contacts = await get('/api/contacts');
+    assert.equal(contacts.filter(contact => contact.agency_type === 'Volunteer Fire Brigade').length, 1);
+});
 test('live fire saves from a pin and never invokes Gemini',async()=>{let calls=0;ai.assessReport=async()=>{calls++;return result();};const r=await post({report_type:'live_fire',lat:13.7566,lng:121.0584});assert.equal(r.status,201);assert.equal(r.body.ai_status,'not_requested');assert.equal(calls,0);const detail=await get('/api/hazards/'+r.body.hazard_id);assert.equal(detail.hazard.status,'active');assert.equal(detail.hazard.description,'');assert.equal(detail.hazard.photo_url,null);});
 test('report saves before slow Gemini finishes and keeps reporter severity distinct',async()=>{let resolve;ai.assessReport=()=>new Promise(r=>resolve=r);const r=await post(report());assert.equal(r.status,201);let detail=await get('/api/hazards/'+r.body.hazard_id);assert.equal(detail.hazard.reported_level,'low');assert.equal(detail.hazard.risk_level,'low');assert.equal(detail.assessment,null);resolve(result());await service.waitForIdle();detail=await get('/api/hazards/'+r.body.hazard_id);assert.equal(detail.hazard.risk_level,'heavy');assert.equal(detail.hazard.reported_level,'low');assert.equal(detail.assessment.overall_score,75);assert.equal(detail.plan.before_steps.length,2);assert.equal(detail.hazard.lat,13.756512345);assert.equal(detail.hazard.lng,121.058312345);});
 test('Gemini failure preserves the report without a generated score',async()=>{ai.assessReport=async()=>{throw new Error('Test unavailable');};const r=await post(report());await service.waitForIdle();const detail=await get('/api/hazards/'+r.body.hazard_id);assert.equal(detail.assessment,null);assert.equal(detail.plan,null);assert.equal(detail.hazard.risk_level,'low');assert.equal(detail.hazard.ai_status,'unavailable');});
@@ -22,7 +32,13 @@ test('website loading shows saved demo cards without any Gemini calls and preser
  const hazard=db.prepare("SELECT id FROM hazards WHERE ref_code='HZ-0003'").get();const detail=await get('/api/hazards/'+hazard.id);assert.equal(detail.assessment.engine,'mock');assert.equal(detail.assessment.overall_score,87);assert.equal(Object.keys(detail.assessment.factors).length,10);assert.equal(detail.plan.before_steps.length,3);
 });
 test('real reports never consume fictional local history',()=>{db.prepare('INSERT INTO fire_history(barangay_id,incident_name,incident_year,is_demo) VALUES(1,?,2023,1)').run('Fictional incident');const real=db.prepare('SELECT id FROM hazards WHERE is_demo=0 LIMIT 1').get(),mock=db.prepare('SELECT id FROM hazards WHERE is_demo=1 LIMIT 1').get();assert.ok(!service.buildInput(real.id).context.evidence.some(e=>e.id.startsWith('history.')));assert.ok(service.buildInput(mock.id).context.evidence.some(e=>e.source==='mock'&&e.id.startsWith('history.')));});
-test('changed community evidence can be assessed without touching saved demo results',async()=>{const h=db.prepare("SELECT id FROM hazards WHERE is_demo=0 AND status<>'active' ORDER BY id LIMIT 1").get();let calls=0;ai.assessReport=async()=>{calls++;return result();};db.prepare('UPDATE hazard_observations SET data_json=? WHERE hazard_id=?').run(JSON.stringify({source:'mock',fields:{escape_routes:'Updated fictional obstruction'}}),h.id);service.enqueue(h.id);await service.waitForIdle();assert.equal(calls,1);});
+test('changed community evidence can be assessed after cooldown without touching saved demo results',async()=>{
+ const h=db.prepare("SELECT id FROM hazards WHERE is_demo=0 AND status<>'active' ORDER BY id LIMIT 1").get();
+ let calls=0;ai.assessReport=async()=>{calls++;return result();};
+ db.prepare('UPDATE hazard_observations SET data_json=? WHERE hazard_id=?').run(JSON.stringify({source:'mock',fields:{escape_routes:'Updated fictional obstruction'}}),h.id);
+ db.prepare('UPDATE assessment_attempts SET attempted_at=attempted_at-86400000 WHERE hazard_id=?').run(h.id);
+ service.enqueue(h.id);await service.waitForIdle();assert.equal(calls,1);
+});
 test('the assessment and precautions publish atomically',async()=>{ai.assessReport=async()=>result();db.exec("CREATE TRIGGER reject_result BEFORE INSERT ON assessment_runs BEGIN SELECT RAISE(ABORT,'test write failure'); END");try{const r=await post(report());await service.waitForIdle();const detail=await get('/api/hazards/'+r.body.hazard_id);assert.equal(detail.assessment,null);assert.equal(detail.plan,null);assert.equal(detail.hazard.ai_status,'unavailable');}finally{db.exec('DROP TRIGGER reject_result');}});
 test('invalid reports never insert a pin',async()=>{const count=db.prepare('SELECT COUNT(*) AS n FROM hazards').get().n;assert.equal((await post({report_type:'live_fire'})).status,400);assert.equal((await post(report({reported_level:''}))).status,400);assert.equal(db.prepare('SELECT COUNT(*) AS n FROM hazards').get().n,count);});
 
@@ -290,7 +306,7 @@ test('private reporter links, attention queue, pin audit and operations summary 
     form.set('lng', String(pin.lng));
     form.set('photo', new Blob(['invalid'], { type: 'image/png' }), 'photo.png');
     assert.equal((await respond(token2, form)).status, 400);
-    const photo = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVQImWNgAAIAAAUAAeImBZsAAAAASUVORK5CYII=', 'base64');
+    const photo = fs.readFileSync(path.join(__dirname, '../public/images/ember-icon.png'));
     form.set('photo', new Blob([photo], { type: 'image/png' }), 'photo.png');
     assert.equal((await respond(token2, form)).status, 201);
     assert.equal((await respond(token2, form)).status, 409);

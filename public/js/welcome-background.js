@@ -9,10 +9,21 @@ export function initWelcomeBackground({ pauseLabel, resumeLabel, reducedLabel } 
 
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     const compact = matchMedia('(max-width: 1023px)');
-    let userPaused = false, render = null, frame = 0;
+    let userPaused = false, render = null, frame = 0, wake = 0;
     let elapsed = 0, lastTime = 0, lastPaint = 0, sizeDirty = true;
+    let typingTimer;
 
-    const canAnimate = () => !userPaused && !reduced.matches && !document.hidden && landing.classList.contains('is-active');
+    // Keep the current artwork frame while typing; resume after the short burst.
+    // Text entry should not compete with a decorative shader and SVG joints.
+    landing.addEventListener('input', () => {
+        clearTimeout(typingTimer);
+        cancelAnimationFrame(frame);
+        clearTimeout(wake);
+        landing.dataset.interacting = 'true';
+        typingTimer = setTimeout(() => { delete landing.dataset.interacting; sync(); }, 180);
+    });
+
+    const canAnimate = () => !userPaused && !reduced.matches && !document.hidden && !landing.dataset.interacting && landing.classList.contains('is-active');
     const tick = now => {
         frame = 0;
         if (!canAnimate() || !render) return;
@@ -24,10 +35,12 @@ export function initWelcomeBackground({ pauseLabel, resumeLabel, reducedLabel } 
             sizeDirty = false;
             lastPaint = now;
         }
-        frame = requestAnimationFrame(tick);
+        // Yield between paints instead of waking JavaScript at display refresh rate.
+        wake = setTimeout(() => { frame = requestAnimationFrame(tick); }, 1000 / (compact.matches ? 24 : 30));
     };
     const sync = () => {
         cancelAnimationFrame(frame);
+        clearTimeout(wake);
         frame = 0;
         lastTime = 0;
         const paused = userPaused || reduced.matches;
@@ -53,6 +66,7 @@ export function initWelcomeBackground({ pauseLabel, resumeLabel, reducedLabel } 
     canvas.addEventListener('webglcontextlost', event => {
         event.preventDefault();
         cancelAnimationFrame(frame);
+        clearTimeout(wake);
         render = null;
         canvas.parentElement.classList.remove('is-ready');
     });
@@ -116,7 +130,7 @@ export function initWelcomeBackground({ pauseLabel, resumeLabel, reducedLabel } 
             render = (seconds, resize) => {
                 if (resize) {
                     // Bound fill cost on high-DPI devices, including tablets.
-                    const ratio = Math.min(devicePixelRatio || 1, compact.matches ? 1 : 1.25);
+                    const ratio = Math.min(devicePixelRatio || 1, .8, 1200 / Math.max(1, canvas.clientWidth));
                     canvas.width = Math.max(1, Math.round(canvas.clientWidth * ratio));
                     canvas.height = Math.max(1, Math.round(canvas.clientHeight * ratio));
                     gl.viewport(0, 0, canvas.width, canvas.height);
@@ -129,7 +143,8 @@ export function initWelcomeBackground({ pauseLabel, resumeLabel, reducedLabel } 
             canvas.parentElement.classList.add('is-ready');
             sync();
         };
-        artwork.src = new URL('../images/welcome/qwen-flow.webp', import.meta.url).href;
+        artwork.src = new URL(landing.classList.contains('admin-auth-page')
+            ? '../images/welcome/qwen-flow-admin.webp' : '../images/welcome/qwen-flow.webp', import.meta.url).href;
     } catch {
         shaders.forEach(item => gl.deleteShader(item));
         if (program) gl.deleteProgram(program);

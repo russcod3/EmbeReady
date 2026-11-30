@@ -300,6 +300,14 @@ export function initReportMiniMap(containerId = 'report-minimap', onLocationChan
 
     buildTileLayer().addTo(_miniMap);
 
+    const zoomControl = L.control.zoom({
+        position: 'topright',
+        zoomInTitle: S.flow.zoomIn,
+        zoomOutTitle: S.flow.zoomOut
+    }).addTo(_miniMap);
+    const zoomButtons = zoomControl.getContainer();
+    zoomButtons.classList.add('report-map-zoom');
+
     const pinIcon = L.divIcon({
         className: 'report-pin-marker',
         html: `
@@ -320,7 +328,7 @@ export function initReportMiniMap(containerId = 'report-minimap', onLocationChan
     if (window.ResizeObserver) {
         const ro = new ResizeObserver(() => {
             if (_miniMap && el.clientWidth > 0 && el.clientHeight > 0) {
-                _miniMap.invalidateSize({ animate: false });
+                _miniMap.invalidateSize({ animate: false, pan: false, debounceMoveend: true });
             }
         });
         ro.observe(el);
@@ -342,9 +350,14 @@ export function initReportMiniMap(containerId = 'report-minimap', onLocationChan
         if (onLocationChange) onLocationChange(lat, lng);
     });
 
-    setTimeout(() => _miniMap && _miniMap.invalidateSize(), 200);
-
     return {
+        setZoomLabels: (zoomIn, zoomOut) => {
+            for (const [selector, label] of [['.leaflet-control-zoom-in', zoomIn], ['.leaflet-control-zoom-out', zoomOut]]) {
+                const button = zoomButtons.querySelector(selector);
+                button.title = label;
+                button.setAttribute('aria-label', label);
+            }
+        },
         clear: () => { if (_miniMap.hasLayer(_miniPin)) _miniMap.removeLayer(_miniPin); },
         centerOn: (lat,lng) => _miniMap.panTo([lat,lng]),
         setLatLng: (lat, lng) => {
@@ -356,7 +369,7 @@ export function initReportMiniMap(containerId = 'report-minimap', onLocationChan
             }
         },
         invalidate: () => {
-            if (_miniMap) _miniMap.invalidateSize();
+            if (_miniMap) _miniMap.invalidateSize({ animate: false, pan: false, debounceMoveend: true });
         }
     };
 }

@@ -17,14 +17,14 @@
 
 const express   = require('express');
 const crypto    = require('crypto');
-const path      = require('path');
-const fs        = require('fs');
-const multer    = require('multer');
 const rateLimit = require('express-rate-limit');
 const db        = require('../db');
 const assessments = require('../assessment-service');
 const { validateReport, nearestBarangay } = require('../report-validation');
+const { createAccess, saveAccess, setAccessCookie, sameOrigin, requireReportOwner } = require('../report-access');
+const { uploadParser, validateImage, saveImage, removeImage } = require('../report-uploads');
 const router    = express.Router();
+const asyncRoute = handler => (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);
 
 // ── Rate limiter for new report submissions only ─────────────────────────────
 const reportLimiter = rateLimit({
@@ -37,61 +37,6 @@ const reportLimiter = rateLimit({
         errors:  ['Too many reports submitted from this device. Please wait 15 minutes before trying again.']
     }
 });
-
-// ── Bounding box (Batangas City) ──────────────────────────────────────────────
-const BOUNDS = { south: 13.60, north: 13.85, west: 120.93, east: 121.14 };
-
-// ── Multer config ─────────────────────────────────────────────────────────────
-const UPLOAD_DIR = path.join(__dirname, '..', '..', 'public', 'uploads', 'user');
-if (!fs.existsSync(UPLOAD_DIR)) fs.mkdirSync(UPLOAD_DIR, { recursive: true });
-
-const MIME_TO_EXT = {
-    'image/jpeg': '.jpg',
-    'image/png':  '.png',
-    'image/webp': '.webp'
-};
-
-const storage = multer.diskStorage({
-    destination: (req, file, cb) => cb(null, UPLOAD_DIR),
-    filename:    (req, file, cb) => {
-        const ext  = MIME_TO_EXT[file.mimetype] || '.jpg';
-        const name = `report-${Date.now()}-${crypto.randomBytes(4).toString('hex')}${ext}`;
-        cb(null, name);
-    }
-});
-
-const ALLOWED_MIMES = ['image/jpeg', 'image/png', 'image/webp'];
-const MAX_SIZE_MB   = parseInt(process.env.MAX_UPLOAD_MB || '5', 10);
-
-const upload = multer({
-    storage,
-    limits: { fileSize: MAX_SIZE_MB * 1024 * 1024 },
-    fileFilter: (req, file, cb) => {
-        if (ALLOWED_MIMES.includes(file.mimetype)) cb(null, true);
-        else cb(new Error(`Invalid file type. Allowed: JPG, PNG, WebP`));
-    }
-});
-
-// ── Helper: validate image magic bytes (prevent spoofed MIME headers) ────────
-function validateImageMagicBytes(filePath) {
-    try {
-        const buffer = Buffer.alloc(12);
-        const fd = fs.openSync(filePath, 'r');
-        fs.readSync(fd, buffer, 0, 12, 0);
-        fs.closeSync(fd);
-
-        // JPEG: FF D8 FF
-        if (buffer[0] === 0xFF && buffer[1] === 0xD8 && buffer[2] === 0xFF) return true;
-        // PNG: 89 50 4E 47 0D 0A 1A 0A
-        if (buffer[0] === 0x89 && buffer[1] === 0x50 && buffer[2] === 0x4E && buffer[3] === 0x47) return true;
-        // WebP: RIFF .... WEBP
-        if (buffer.toString('ascii', 0, 4) === 'RIFF' && buffer.toString('ascii', 8, 12) === 'WEBP') return true;
-
-        return false;
-    } catch {
-        return false;
-    }
-}
 
 // ── Helper: generate reference number ─────────────────────────────────────────
 // Uses crypto.randomBytes for 16.7 M possibilities/day (vs 9000 previously)
@@ -107,35 +52,23 @@ function hashIP(ip) {
     return crypto.createHash('sha256').update(ip || 'unknown').digest('hex').slice(0, 16);
 }
 
-// ── Helper: validate coordinates ──────────────────────────────────────────────
-function inBounds(lat, lng) {
-    return lat >= BOUNDS.south && lat <= BOUNDS.north &&
-           lng >= BOUNDS.west  && lng <= BOUNDS.east;
-}
-
 // ── POST /api/reports ─────────────────────────────────────────────────────────
-router.post('/', reportLimiter, upload.single('photo'), async (req, res) => {
-    // 0. Verify magic bytes of uploaded file
-    if (req.file && !validateImageMagicBytes(req.file.path)) {
-        fs.unlink(req.file.path, () => {});
-        return res.status(400).json({ success: false, errors: ['Uploaded file is not a valid JPEG, PNG, or WebP image.'] });
-    }
-
+router.post('/', sameOrigin, reportLimiter, uploadParser(), asyncRoute(async (req, res, next) => {
+    res.set('Cache-Control', 'no-store');
     // 1. Honeypot check (silent reject to not tip off bots)
-    if (req.body.website && req.body.website.trim() !== '') {
+    if (typeof req.body?.website === 'string' && req.body.website.trim() !== '') {
+        // Multipart bytes are still in bounded memory; no rejected upload reaches disk.
         return res.json({ success: true, ref_number: generateRef(), honeypot: true });
     }
 
     // 2. Extract and validate fields
-    const { errors, report } = validateReport(req.body);
+    const { errors, report } = validateReport(req.body || {});
     let { title, category, risk_level, status, description, address, barangay_id } = report;
     const parsedLat = report.lat;
     const parsedLng = report.lng;
     if (status === 'active' && req.file) errors.push('Live fire reports use a location only. Photos are for hazard reports.');
 
     if (errors.length > 0) {
-        // Clean up uploaded file if validation fails
-        if (req.file) fs.unlink(req.file.path, () => {});
         return res.status(400).json({ success: false, errors });
     }
 
@@ -144,34 +77,47 @@ router.post('/', reportLimiter, upload.single('photo'), async (req, res) => {
         ? db.prepare('SELECT * FROM barangays WHERE id = ?').get(barangay_id)
         : nearestBarangay(db.prepare('SELECT * FROM barangays').all(), parsedLat, parsedLng);
     if (!barangay) {
-        if (req.file) fs.unlink(req.file.path, () => {});
         return res.status(400).json({ success: false, errors: ['Invalid barangay selected.'] });
     }
     const barangayInferred = !barangay_id;
     barangay_id = barangay.id;
     if (status === 'active') title = `Live fire near ${barangay.name}`;
 
-    // 4. Build photo URL
-    const photo_url = req.file ? `/uploads/user/${req.file.filename}` : null;
+    // 4. Decode before saving. Invalid forms and honeypots never create disk files.
+    let savedPhoto, access;
+    try {
+        access = createAccess(req);
+        await validateImage(req.file);
+        if (req.aborted || res.destroyed) return;
+        savedPhoto = await saveImage(req.file);
+    } catch (error) {
+        if (error.status) {
+            if (error.status === 503) res.set('Retry-After', '5');
+            return res.status(error.status).json({ success: false, errors: [error.message] });
+        }
+        return next(error);
+    }
+    const photo_url = savedPhoto?.url || null;
+    if (req.aborted || res.destroyed) { await removeImage(savedPhoto); return; }
     const ip_hash    = hashIP(req.ip);
     const active_started_at = status === 'active' ? new Date().toISOString() : null;
 
     // 5. Generate collision-resistant ref number (retry if UNIQUE constraint fires)
     let ref_number;
+    let hazardId;
     const MAX_REF_RETRIES = 5;
+    try {
     for (let i = 0; i < MAX_REF_RETRIES; i++) {
         ref_number = generateRef();
         const existing = db.prepare('SELECT 1 FROM hazards WHERE ref_code = ?').get(ref_number);
         if (!existing) break;
         if (i === MAX_REF_RETRIES - 1) {
-            if (req.file) fs.unlink(req.file.path, () => {});
+            await removeImage(savedPhoto);
             return res.status(500).json({ success: false, error: 'Unable to generate unique reference. Please try again.' });
         }
     }
 
     // 6. Insert hazard + report atomically (transaction prevents orphaned rows)
-    let hazardId;
-    try {
         db.runTransaction(() => {
             const result = db.prepare(`
                 INSERT INTO hazards
@@ -186,20 +132,25 @@ router.post('/', reportLimiter, upload.single('photo'), async (req, res) => {
             // Number() cast: node:sqlite returns BigInt, better-sqlite3 returns Number
             hazardId = Number(result.lastInsertRowid);
 
-            db.prepare(`
+            const submitted = db.prepare(`
                 INSERT INTO reports (ref_number, hazard_id, reporter_ip_hash, reported_level)
                 VALUES (?, ?, ?, ?)
             `).run(ref_number, hazardId, ip_hash, status === 'active' ? null : risk_level);
+            saveAccess(Number(submitted.lastInsertRowid), access);
             if (status !== 'active') db.prepare('INSERT INTO hazard_observations (hazard_id,data_json) VALUES (?,?)').run(hazardId, JSON.stringify({source:'community_report',observed_at:new Date().toISOString(),fields:report.observations}));
         });
     } catch (err) {
         console.error('[POST /api/reports] DB insert failed:', err);
-        if (req.file) fs.unlink(req.file.path, () => {});
+        await removeImage(savedPhoto);
         return res.status(500).json({ success: false, error: 'Database error. Please try again.' });
     }
 
+    setAccessCookie(req, res, access);
     // Saving a report and accessing contacts never waits for Gemini.
-    if (status !== 'active') assessments.enqueue(hazardId);
+    if (status !== 'active') {
+        try { assessments.enqueue(hazardId); }
+        catch (error) { console.error('[assessment enqueue]', error.code || 'AI_QUEUE_ERROR'); }
+    }
     const aiResult = null;
     const aiStatus = status === 'active' ? 'not_requested' : (assessments.detail(hazardId).ai_status);
 
@@ -220,12 +171,15 @@ router.post('/', reportLimiter, upload.single('photo'), async (req, res) => {
         barangay: { id: barangay.id, name: barangay.name, inferred: barangayInferred },
         contacts
     });
-});
+}));
 
 // ── POST /api/reports/:ref/action — log BFP or Barangay contact choice ────────
-router.post('/:ref/action', (req, res) => {
+router.post('/:ref/action', sameOrigin, (req, res, next) => {
+    if (!req.is('application/json')) return res.status(415).json({ success: false, error: 'Send an application/json request.' });
+    next();
+}, rateLimit({ windowMs: 60000, max: 30, standardHeaders: true, legacyHeaders: false }), requireReportOwner, (req, res) => {
     const { ref } = req.params;
-    const { action } = req.body;
+    const { action } = req.body || {};
     if (!['bfp','barangay','none'].includes(action)) {
         return res.status(400).json({ success: false, error: 'Invalid action.' });
     }

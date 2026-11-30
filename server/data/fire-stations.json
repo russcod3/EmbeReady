@@ -1,0 +1,78 @@
+[
+  {
+    "id": "fire-01",
+    "name": "Batangas City Central Fire Station",
+    "shortName": "Central FS",
+    "type": "BFP Main Station",
+    "address": "Bauan-Batangas Provincial Rd, Batangas City",
+    "lat": 13.7549782,
+    "lng": 121.0514213,
+    "coverage": "City-wide",
+    "phoneNumbers": [
+      {
+        "label": "Mobile",
+        "phone_display": "0915-602-1984",
+        "phone_dialable": "+639156021984"
+      }
+    ],
+    "locationSource": "Existing map coordinates preserved",
+    "contactSource": "Lists.pdf supplied by the project owner"
+  },
+  {
+    "id": "fire-02",
+    "name": "Poblacion Fire Substation",
+    "shortName": "Poblacion Substation",
+    "type": "BFP Substation",
+    "address": "37 Rizal Ave, Batangas City",
+    "lat": 13.7525,
+    "lng": 121.0515,
+    "coverage": "Poblacion area",
+    "phoneNumbers": [
+      {
+        "label": "Landline",
+        "phone_display": "(043) 301-7996",
+        "phone_dialable": "+63433017996"
+      }
+    ],
+    "locationSource": "Existing map coordinates preserved",
+    "contactSource": "Lists.pdf supplied by the project owner"
+  },
+  {
+    "id": "fire-06",
+    "name": "Batangas Filipino Chinese Volunteer Fire Brigade, Inc.",
+    "shortName": "Fil-Chinese Volunteer Fire Brigade",
+    "type": "Volunteer Fire Brigade",
+    "address": "31 B. Luna, Poblacion, Batangas City",
+    "lat": 13.75668,
+    "lng": 121.05587,
+    "coverage": "Batangas City",
+    "phoneNumbers": [
+      {
+        "label": "Landline",
+        "phone_display": "(043) 776-5911",
+        "phone_dialable": "+63437765911"
+      }
+    ],
+    "locationSource": "https://www.openstreetmap.org/way/813702444",
+    "contactSource": "Lists.pdf supplied by the project owner"
+  },
+  {
+    "id": "fire-07",
+    "name": "Alangilan Fire Substation",
+    "shortName": "Alangilan FS",
+    "type": "BFP Substation",
+    "address": "National Highway, Alangilan, Batangas City",
+    "lat": 13.78404,
+    "lng": 121.06872,
+    "coverage": "Alangilan area",
+    "phoneNumbers": [
+      {
+        "label": "Landline",
+        "phone_display": "(043) 723-0124",
+        "phone_dialable": "+63437230124"
+      }
+    ],
+    "locationSource": "User map screenshot; https://www.openstreetmap.org/node/4898844931",
+    "contactSource": "Lists.pdf supplied by the project owner"
+  }
+]

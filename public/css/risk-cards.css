@@ -84,8 +84,8 @@
 .liquid-trigger img,.report-step summary img{transition:transform .48s var(--interface-ease);}
 .liquid-select{transition:border-color .25s ease,background .25s ease,box-shadow .4s var(--interface-ease);}
 .liquid-options button{transition:background .2s ease;}
-#report-section[open] .report-section-inner,#report-modal[open] .modal-box{animation:interface-enter .48s var(--interface-ease) both;}
-#report-section[data-closing] .report-section-inner,#report-modal[data-closing] .modal-box{animation:interface-exit .2s ease-in both;}
+#report-section[open]:not([data-report-motion]) .report-section-inner,#report-modal[open]:not([data-report-motion]) .modal-box{animation:interface-enter .48s var(--interface-ease) both;}
+#report-section[data-closing]:not([data-report-motion]) .report-section-inner,#report-modal[data-closing]:not([data-report-motion]) .modal-box{animation:interface-exit .2s ease-in both;}
 .report-followup,.report-step[open] .report-step-body{animation:interface-reveal .4s var(--interface-ease) both;}
 .explore-hud{transition:height .48s var(--interface-ease),transform .48s var(--interface-ease);}
 .plan-content.is-active{animation:interface-reveal .28s var(--interface-ease);}

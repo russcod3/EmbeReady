@@ -12,6 +12,7 @@ const BASE = '';  // same-origin — no base URL needed
 // ── Generic fetch wrapper ─────────────────────────────────────────────────────
 async function apiFetch(path, options = {}) {
     const res = await fetch(`${BASE}${path}`, {
+        credentials: 'same-origin',
         headers: { 'Accept': 'application/json', ...(options.headers || {}) },
         ...options
     });
@@ -76,6 +77,10 @@ export async function localGeocode(query) {
 }
 
 // ── Contacts ──────────────────────────────────────────────────────────────────
+export async function fetchFireStations() {
+    return (await apiFetch('/api/contacts/fire-stations')).data;
+}
+
 export async function fetchContacts(barangay = '') {
     const path = barangay
         ? `/api/contacts/${encodeURIComponent(barangay)}`

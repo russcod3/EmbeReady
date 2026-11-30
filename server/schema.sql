@@ -140,6 +140,21 @@ CREATE INDEX IF NOT EXISTS idx_history_hazard     ON fire_history(hazard_id);
 CREATE INDEX IF NOT EXISTS idx_history_barangay   ON fire_history(barangay_id);
 CREATE INDEX IF NOT EXISTS idx_contacts_jurisdiction ON emergency_contacts(jurisdiction);
 
+-- Additional fire stations with their own location and separately dialable lines.
+CREATE TABLE IF NOT EXISTS fire_stations (
+    id                  TEXT PRIMARY KEY,
+    name                TEXT NOT NULL,
+    short_name          TEXT NOT NULL,
+    type                TEXT NOT NULL,
+    address             TEXT NOT NULL,
+    lat                 REAL NOT NULL CHECK (lat BETWEEN -90 AND 90),
+    lng                 REAL NOT NULL CHECK (lng BETWEEN -180 AND 180),
+    coverage            TEXT NOT NULL,
+    phone_numbers_json  TEXT NOT NULL CHECK (json_valid(phone_numbers_json)),
+    location_source     TEXT,
+    contact_source      TEXT
+);
+
 -- Evidence and versioned Gemini results. Legacy assessments remain archived.
 CREATE TABLE IF NOT EXISTS hazard_observations (
     hazard_id INTEGER PRIMARY KEY REFERENCES hazards(id) ON DELETE CASCADE,
@@ -276,4 +291,23 @@ CREATE TABLE IF NOT EXISTS report_pin_location_details (
     barangay          TEXT NOT NULL,
     previous_address  TEXT,
     address           TEXT
+);
+
+-- Private browser ownership is separate from public report references and payloads.
+CREATE TABLE IF NOT EXISTS report_access (
+    report_id INTEGER PRIMARY KEY REFERENCES reports(id) ON DELETE CASCADE,
+    token_hash TEXT NOT NULL,
+    expires_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_report_access_owner ON report_access(token_hash, expires_at);
+
+CREATE TABLE IF NOT EXISTS assessment_attempts (
+    id INTEGER PRIMARY KEY,
+    hazard_id INTEGER REFERENCES hazards(id) ON DELETE SET NULL,
+    attempted_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_assessment_attempts_hazard ON assessment_attempts(hazard_id, attempted_at);
+CREATE TABLE IF NOT EXISTS ai_daily_usage (
+    day TEXT PRIMARY KEY,
+    requests INTEGER NOT NULL CHECK (requests >= 0)
 );
