@@ -5,6 +5,7 @@ export function initPlanNavigation(root) {
     const arrows = [...rail.querySelectorAll('[data-plan-scroll]')];
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     const update = () => {
+        rail.dataset.overflow = String(tabs.scrollWidth > rail.clientWidth + 1);
         const maximum = Math.max(0, tabs.scrollWidth - tabs.clientWidth);
         rail.dataset.canLeft = String(tabs.scrollLeft > 2);
         rail.dataset.canRight = String(tabs.scrollLeft < maximum - 2);

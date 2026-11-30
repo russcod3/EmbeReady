@@ -64,6 +64,9 @@
     --risk-heavy:     #dc2626;      /* red-600 */
     --risk-heavy-bg:  #fee2e2;
     --risk-heavy-light: #ef4444;
+    --risk-low-ink:   #785500;
+    --risk-mod-ink:   #943e0c;
+    --risk-heavy-ink: #a51d29;
     --risk-active-pulse: #ff2020;
 
     /* ── Semantic tokens ─────────────────────────────────────────────────── */

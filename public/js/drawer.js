@@ -106,11 +106,11 @@ export async function openDrawer(hazardId) {
     const version=++_requestVersion;_currentHazardId=hazardId;_currentData=null;_cleanupCards();_cleanupPlanNavigation();
     // Show loading state
     _contentEl.innerHTML = `
-        <div style="padding: var(--space-8); text-align: center; color: var(--color-charcoal-400);">
+        <div style="padding: var(--space-8); text-align: center; color: var(--text-muted);">
             <div style="font-family: var(--font-display); font-size: var(--text-lg); text-transform: uppercase; margin-bottom: 8px;">
                 ${S.drawer.loading}
             </div>
-            <div style="font-family: var(--font-mono); font-size: var(--text-xs); color: var(--color-charcoal-300);">
+            <div style="font-family: var(--font-mono); font-size: var(--text-xs); color: var(--text-muted);">
                 ${S.drawer.preparing}
             </div>
         </div>
@@ -126,11 +126,11 @@ export async function openDrawer(hazardId) {
     } catch (err) {
         if(version!==_requestVersion)return;
         _contentEl.innerHTML = `
-            <div style="padding: var(--space-8); text-align: center; color: var(--risk-heavy);">
+            <div style="padding: var(--space-8); text-align: center; color: var(--risk-heavy-ink);">
                 <div style="font-family: var(--font-display); font-size: var(--text-lg); margin-bottom: 8px;">
                     ${S.drawer.loadFailed}
                 </div>
-                <div style="font-size: var(--text-sm); color: var(--color-charcoal-400);">
+                <div style="font-size: var(--text-sm); color: var(--text-muted);">
                     ${escapeHtml(err.message || 'Server error')}
                 </div>
             </div>
@@ -196,7 +196,7 @@ function renderHazardContent({ hazard, assessment, plan, history, contacts },car
 
     const renderSteps = (steps, isProhibited = false) => {
         if (!steps || steps.length === 0) {
-            return `<div style="font-size:var(--text-sm);color:var(--color-charcoal-400);padding:8px 0;">${S.drawer.noSteps}</div>`;
+            return `<div style="font-size:var(--text-sm);color:var(--text-muted);padding:8px 0;">${S.drawer.noSteps}</div>`;
         }
         return `
             <div class="plan-steps">
@@ -225,7 +225,7 @@ function renderHazardContent({ hazard, assessment, plan, history, contacts },car
             </div>
         `;
     } else {
-        historyHtml = `<div style="font-size:var(--text-sm);color:var(--color-charcoal-400);">${S.drawer.noHistory}</div>`;
+        historyHtml = `<div style="font-size:var(--text-sm);color:var(--text-muted);">${S.drawer.noHistory}</div>`;
     }
 
     // Emergency Contacts
@@ -346,10 +346,10 @@ ${!assessment?.assessed_level&&hazard.reported_level?`<span class="badge badge-d
         </section>
 
         <!-- PREPAREDNESS PLAN -->
-        ${plan ? `<div class="drawer-section" style="padding:0;">
-            <div style="padding:var(--space-3) var(--space-5);background:var(--color-charcoal-800);color:var(--color-bone-200);display:flex;align-items:center;justify-content:space-between;">
-                <span style="font-family:var(--font-display);font-size:var(--text-sm);font-weight:700;letter-spacing:0.06em;text-transform:uppercase;">${S.drawer.preparedness}</span>
-                <span style="font-family:var(--font-mono);font-size:10px;color:var(--color-charcoal-300);">${prepared ? S.drawer.guidance : S.drawer.geminiGuidance}</span>
+        ${plan ? `<div class="drawer-section plan-section">
+            <div class="plan-header">
+                <span class="plan-title">${S.drawer.preparedness}</span>
+                <span class="plan-source">${prepared ? S.drawer.guidance : S.drawer.geminiGuidance}</span>
             </div>
             <div class="plan-tabs-shell"><button type="button" class="plan-scroll-arrow plan-scroll-left" data-plan-scroll="-1" aria-label="${S.drawer.scrollPlanLeft}">‹</button><div class="plan-tabs" role="tablist">
                 <button class="plan-tab is-active" data-tab-target="before">${S.drawer.tabBefore}</button>
@@ -374,14 +374,14 @@ ${!assessment?.assessed_level&&hazard.reported_level?`<span class="badge badge-d
                 ${renderSteps(prohibited, true)}
             </div>
             ${!prepared && plan?.local_context_notes ? `
-                <div style="padding: 0 var(--space-5) var(--space-4);">
+                <div class="plan-note">
                     <div class="plan-local-note">
                         <strong>${S.drawer.context}:</strong> ${escapeHtml(plan.local_context_notes)}
                     </div>
                 </div>
             ` : ''}
             ${hazard.evacuation_center_name ? `
-                <div style="padding: 0 var(--space-5) var(--space-4);">
+                <div class="plan-note">
                     <div class="plan-local-note" style="background:rgba(217,119,6,0.08);border-color:rgba(217,119,6,0.3);">
                         <strong>${S.drawer.evacuationSite}:</strong> ${escapeHtml(hazard.evacuation_center_name)}
                     </div>

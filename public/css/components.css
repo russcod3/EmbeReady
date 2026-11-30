@@ -30,17 +30,17 @@
 
 /* Risk level badges */
 .badge-low {
-    color: var(--risk-low);
+    color: var(--risk-low-ink);
     background: var(--risk-low-bg);
     border-color: var(--risk-low);
 }
 .badge-moderate {
-    color: var(--risk-mod);
+    color: var(--risk-mod-ink);
     background: var(--risk-mod-bg);
     border-color: var(--risk-mod);
 }
 .badge-heavy {
-    color: var(--risk-heavy);
+    color: var(--risk-heavy-ink);
     background: var(--risk-heavy-bg);
     border-color: var(--risk-heavy);
 }
@@ -53,7 +53,7 @@
     animation: badge-flash 2s infinite;
 }
 .badge-contained {
-    color: var(--risk-mod);
+    color: var(--risk-mod-ink);
     background: var(--risk-mod-bg);
     border-color: var(--risk-mod);
 }
@@ -63,7 +63,7 @@
     border-color: var(--color-green-500);
 }
 .badge-potential {
-    color: var(--color-charcoal-400);
+    color: var(--text-secondary);
     background: var(--color-bone-300);
     border-color: var(--color-charcoal-300);
 }
@@ -76,7 +76,7 @@
 }
 
 .badge-demo {
-    color: var(--color-charcoal-400);
+    color: var(--text-secondary);
     background: var(--color-bone-300);
     border-color: var(--color-charcoal-300);
     font-family: var(--font-mono);
@@ -340,7 +340,7 @@
 .live-timer {
     font-family: var(--font-mono);
     font-size: var(--text-sm);
-    color: var(--risk-heavy);
+    color: var(--risk-heavy-ink);
     letter-spacing: 0.06em;
     margin-top: var(--space-1);
     display: flex;
@@ -543,6 +543,36 @@
    PREPAREDNESS PLAN TABS
 ───────────────────────────────────────────────────────────────────────────── */
 
+.drawer-section.plan-section { padding: 0; }
+
+.plan-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-3);
+    padding: var(--space-3) var(--space-5);
+    background: #edf2f7;
+    color: var(--text-on-light);
+    border-radius: var(--radius-md) var(--radius-md) 0 0;
+}
+
+.plan-title {
+    flex: 1 1 220px;
+    min-width: 0;
+    font-family: var(--font-display);
+    font-size: var(--text-sm);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.plan-source {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-muted);
+}
+
 .plan-tabs {
     display: flex;
     border-bottom: 2px solid var(--border-light);
@@ -561,7 +591,7 @@
     letter-spacing: 0.06em;
     text-transform: uppercase;
     padding: var(--space-3) var(--space-4);
-    color: var(--color-charcoal-300);
+    color: var(--text-muted);
     border: none;
     background: none;
     border-bottom: 2px solid transparent;
@@ -569,7 +599,8 @@
     cursor: pointer;
     white-space: nowrap;
     transition: all var(--dur-fast);
-    flex-shrink: 0;
+    flex: 1 0 auto;
+    min-height: 44px;
 }
 .plan-tab:hover { color: var(--text-on-light); }
 .plan-tab.is-active {
@@ -605,7 +636,7 @@
 .plan-step-num {
     font-family: var(--font-mono);
     font-size: 10px;
-    color: var(--color-charcoal-300);
+    color: var(--text-muted);
     flex-shrink: 0;
     margin-top: 2px;
     min-width: 20px;
@@ -630,9 +661,12 @@
     border: 1px solid rgba(5,150,105,0.25);
     border-radius: var(--radius-md);
     font-size: var(--text-xs);
-    color: var(--color-charcoal-500);
+    color: var(--text-secondary);
     line-height: var(--leading-normal);
 }
+
+.plan-note { padding: 0 var(--space-5) var(--space-4); }
+.plan-note .plan-local-note { margin-top: 0; }
 
 /* ─────────────────────────────────────────────────────────────────────────────
    FIRE HISTORY LIST
@@ -666,12 +700,12 @@
     font-family: var(--font-mono);
     font-size: 10px;
     letter-spacing: 0.06em;
-    color: var(--color-charcoal-400);
+    color: var(--text-muted);
 }
 
 .history-item-notes {
     font-size: var(--text-xs);
-    color: var(--color-charcoal-500);
+    color: var(--text-secondary);
     line-height: var(--leading-normal);
 }
 
@@ -718,7 +752,7 @@
     font-size: 10px;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: var(--color-charcoal-400);
+    color: var(--text-muted);
 }
 
 .contact-phone {
@@ -735,7 +769,7 @@
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: var(--color-green-600);
+    color: var(--link-color);
     border: 1.5px solid var(--color-green-500);
     padding: var(--space-1) var(--space-3);
     border-radius: var(--radius-sm);
@@ -762,7 +796,7 @@
 }
 .contact-item-911 .contact-name,
 .contact-item-911 .contact-phone { color: var(--color-bone-200); }
-.contact-item-911 .contact-type { color: var(--color-charcoal-300); }
+.contact-item-911 .contact-type { color: #b9c3d0; }
 .contact-item-911 .contact-call-btn {
     color: var(--color-bone-200);
     border-color: var(--risk-heavy);
@@ -938,7 +972,7 @@
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: var(--risk-heavy);
+    color: var(--risk-heavy-ink);
     margin-bottom: var(--space-2);
 }
 
@@ -949,7 +983,7 @@
 
 .form-errors li {
     font-size: var(--text-sm);
-    color: var(--risk-heavy);
+    color: var(--risk-heavy-ink);
     line-height: var(--leading-normal);
     margin-bottom: 2px;
 }
