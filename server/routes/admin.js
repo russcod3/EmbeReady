@@ -7,6 +7,8 @@ const { installAdminAuth, fail } = require('../admin-auth');
 const { installDemoQueue, queueOrder, saveWorkflow, workflowDetails } = require('../report-workflow');
 const reporterFollowups = require('../reporter-followups');
 const pins = require('../admin-pins');
+const rateLimit = require('express-rate-limit');
+const { sameOrigin } = require('../report-access');
 
 const router = express.Router();
 const decisions = ['validated', 'needs_verification', 'dismissed'];
@@ -15,6 +17,13 @@ const reasons = ['unclear_location', 'possible_duplicate', 'insufficient_evidenc
 const pageSize = 20;
 
 installAdminAuth(router);
+router.post('/assessments/retry', sameOrigin,
+    rateLimit({ windowMs: 60000, max: 5, standardHeaders: true, legacyHeaders: false }),
+    (req, res) => {
+        if (!req.reviewer.supervisor) return fail(res, 403, 'A supervisor account is required to retry all reports.');
+        const retried = assessments.retryFailed({ admin: true });
+        res.status(202).json({ success: true, ...retried, data: assessments.status() });
+    });
 installDemoQueue(router);
 require('../admin-dashboard').installAdminDashboard(router);
 

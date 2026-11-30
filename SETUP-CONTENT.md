@@ -44,6 +44,10 @@ The barangay directory in `server/contacts.json` covers all 105 barangays with 5
 
 Additional fire stations are configured in `server/data/fire-stations.json`. Startup and contact sync save their locations and separate landline/mobile entries to SQLite. The map loads those station records from `/api/contacts/fire-stations`, so their pin and phone links use the saved database values. Restart the server after changing the station catalogue.
 
+The supplied Lists.pdf replaces the six hospital contact numbers and the fire-service contacts. Bauan, Ibaan and North fire stations and their contacts are retired. Central, Poblacion, the volunteer brigade and all hospitals retain their existing coordinates. One Alangilan Fire Substation is at the screenshot's OSM node 4898844931 (13.78404, 121.06872). LNG PH Fire & Rescue is included in contacts; no pin is invented because an exact location was not supplied. Run `node server/sync-contacts.js` to update an existing database without reseeding hazards or assessments.
+
+`python data/photo-work/build-previews.py` builds 960px WebP display copies under `public/uploads/seed/previews/` and the preblurred admin backdrop. Cards and detail panels load the small display copies; the shared zoom viewer keeps the original images. Decorative welcome rendering yields between frames, pauses briefly during typing, and stops on hidden pages. Admin cards skip offscreen rendering, and theme animations reuse their track list while running.
+
 The report starts with Live fire, High, Moderate or Low. Non-live reports then collect category and observations. Hazard details use the Riff 28 card-shuffle treatment, with each factor score and explanation, arrow/dot navigation, keyboard controls and swipes. Motion respects reduced-motion settings. The redundant right-side legend is removed.
 
 ## Checks and local backups

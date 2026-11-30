@@ -1,9 +1,14 @@
 /* Independent joints: the outer SVG wrappers place the pivots in local space. */
 .ember-puppet{display:inline-block;width:100%;height:100%;vertical-align:middle;flex-shrink:0;}
+.ember-puppet { contain:layout style; }
+.view:not(.is-active) .ember-puppet *,
+body:has(dialog[open]) .ember-puppet *,
+body:has(dialog[open]) .er-pulse-ring { animation-play-state:paused!important; }
 .ember-puppet > svg{display:block;width:100%;height:100%;overflow:visible;}
 .ember-puppet .ember-original-fallback{display:block;width:100%;height:100%;object-fit:contain;}
 .ember-brand{display:block;width:44px;height:48px;flex-shrink:0;}
 .map-header-wordmark{display:inline-flex;align-items:center;gap:8px;}
+.brand-name{white-space:nowrap;flex-shrink:0;}
 .ember-companion{position:relative;margin-top:18px;padding:12px 12px 46px;border:1px solid #e2e6eb;border-radius:14px;background:#fff;}
 .ember-companion-main{display:flex;align-items:center;gap:12px;}
 .ember-pet{width:94px;height:110px;flex-shrink:0;border-radius:12px;cursor:pointer;}

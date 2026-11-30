@@ -35,7 +35,7 @@
 [data-theme='dark'] .drawer-close{background:#18263a!important}
 @media(min-width:768px){.explore-hud{width:300px}}
 @media(max-width:767px){.welcome-header{padding:14px 16px;flex-wrap:wrap}.welcome-tools{gap:8px}.welcome-location{display:none}.welcome-header .topbar-wordmark{font-size:18px}.welcome-tools .language-switch button{padding-inline:8px}.welcome-copy h1{font-size:clamp(32px,8vw,42px)}.welcome-footer{padding-bottom:92px}.homepage-faq{right:16px;bottom:max(16px,env(safe-area-inset-bottom))}.level-switches .filter-chip{min-height:38px}.level-switches{gap:10px 8px}.explore-hud{--sheet-height:238px}}
-@media(max-width:440px){.welcome-header .topbar-wordmark>span:not(.ember-puppet){display:none}.welcome-header .topbar-wordmark{gap:0}.welcome-tools{margin-left:auto}.welcome-tools .language-switch button{min-height:38px}}
+@media(max-width:440px){.welcome-tools{margin-left:auto}.welcome-tools .language-switch button{min-height:38px}}
 @media(prefers-reduced-motion:reduce){.faq-dialog[open]{animation:none}.report-success-hero canvas,.success-ring{display:none}.level-switches .filter-chip{transition:none}}
 
 [data-theme='dark'] :is(.filter-reset,.welcome-search){color:#9ccaff}
@@ -50,17 +50,7 @@
 .filter-hint{padding:12px;border:1px solid #d7e1ed;border-radius:10px;background:#f0f5fc;font-size:13px;line-height:1.65}
 [data-theme='dark'] .filter-hint{background:#22364e;border-color:#3d5673;color:#d2e3fa}
 @media(max-width:767px){
- .map-header{display:grid;grid-template-columns:auto 1fr;height:108px;align-content:center;gap:5px 10px;padding:7px 12px}
- .map-header .nav-toggles{grid-column:2;grid-row:1;justify-self:end;gap:8px}
- .map-header .map-header-wordmark{grid-column:1;grid-row:1;padding:0}
- .map-header .map-header-wordmark>span:not(.ember-puppet){display:none}
- .map-header .map-header-actions{grid-column:1/-1;grid-row:2;justify-content:flex-end;margin-left:0}
- .map-header .language-switch button{min-height:38px;padding:7px 9px}
- .welcome-header{flex-wrap:nowrap;gap:8px}.welcome-header .welcome-tools{margin:0 0 0 auto;gap:8px}
- .welcome-header .topbar-wordmark>span:not(.ember-puppet){display:none}
+ .welcome-header{flex-wrap:wrap;gap:8px}.welcome-header .welcome-tools{margin:0 0 0 auto;gap:8px}
  .welcome-header .welcome-tools .language-switch button{min-height:38px}
  .homepage-faq{right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom))}
- .explore-hud{max-height:calc(100% - 136px)}
- #hazard-drawer{max-height:calc(100% - 136px)}
- .map-empty-state{top:132px}
 }

@@ -111,6 +111,7 @@ async function initApp() {
 
 let _assessmentMonitoring=false;
 let _assessmentProgress = null;
+let _assessmentRetryTimer;
 function renderAssessmentProgress() {
     const text = document.getElementById('assessment-progress-text');
     if (!text) return;
@@ -119,10 +120,16 @@ function renderAssessmentProgress() {
         : progress.queued + progress.processing ? S.map.assessing(progress.completed, progress.total)
         : progress.unavailable ? S.map.awaiting(progress.completed, progress.unavailable)
         : S.map.ready(progress.completed);
+    const retry = document.getElementById('assessment-retry');
+    if (retry) {
+        retry.disabled = !progress?.retryable;
+        retry.title = retry.disabled ? S.map.retryEligibility : S.map.retry;
+    }
 }
 async function monitorAssessments(start=false,retry=false) {
     if(_assessmentMonitoring)return;
     _assessmentMonitoring=true;
+    clearTimeout(_assessmentRetryTimer);
     const box=document.getElementById('assessment-progress'),text=document.getElementById('assessment-progress-text'),button=document.getElementById('assessment-retry');
     try {
         let progress=start?await startAssessments(retry):await fetchAssessmentStatus();
@@ -132,7 +139,10 @@ async function monitorAssessments(start=false,retry=false) {
             _assessmentProgress=progress;renderAssessmentProgress();
             button.hidden=!progress.unavailable||Boolean(progress.queued+progress.processing);
             await loadHazards();
-            if(!progress.queued&&!progress.processing)break;
+            if(!progress.queued&&!progress.processing){
+                if(progress.retry_after_seconds>0)_assessmentRetryTimer=setTimeout(()=>monitorAssessments(),Math.min(progress.retry_after_seconds,3600)*1000);
+                break;
+            }
             await new Promise(resolve=>setTimeout(resolve,2500));
             progress=await fetchAssessmentStatus();
         } while(true);
@@ -471,11 +481,11 @@ function updateFilterChips() {
 function setupFilterTip() {
     const hint = document.getElementById('filter-hint');
     if (hint) {
-        try { hint.hidden = localStorage.getItem('embeready-filter-hint-dismissed') === '1'; } catch { hint.hidden = false; }
+        // Dismissal applies to this page load; refresh always restores the help.
+        hint.hidden = false;
         document.getElementById('filter-hint-dismiss')?.addEventListener('click', () => {
             hint.hidden = true;
             document.querySelector('.level-switches')?.removeAttribute('aria-describedby');
-            try { localStorage.setItem('embeready-filter-hint-dismissed', '1'); } catch {}
         });
     }
     const tip = document.getElementById('filter-tip');

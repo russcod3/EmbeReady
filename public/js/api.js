@@ -12,6 +12,7 @@ const BASE = '';  // same-origin — no base URL needed
 // ── Generic fetch wrapper ─────────────────────────────────────────────────────
 async function apiFetch(path, options = {}) {
     const res = await fetch(`${BASE}${path}`, {
+        credentials: 'same-origin',
         headers: { 'Accept': 'application/json', ...(options.headers || {}) },
         ...options
     });

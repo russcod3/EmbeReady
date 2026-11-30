@@ -128,11 +128,11 @@ test('stored heavy and reporter-selected levels use the correct switch without a
     ui.nodes['filter-reset-btn'].click();expectView(ui,levels,[1,2,3,4]);
 });
 
-test('Got it dismisses the filter explanation and remembers the dismissal',()=>{
+test('Got it dismisses the filter explanation until the next refresh',()=>{
     const ui=controls();
     assert.equal(ui.nodes['filter-hint'].hidden,false);
     ui.nodes['filter-hint-dismiss'].click();
     assert.equal(ui.nodes['filter-hint'].hidden,true);
-    assert.equal(controls(ui.storage).nodes['filter-hint'].hidden,true);
+    assert.equal(controls(ui.storage).nodes['filter-hint'].hidden,false);
     assert.equal(ui.nodes['filter-tip'].hidden,false);
 });

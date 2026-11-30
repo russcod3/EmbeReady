@@ -2,6 +2,18 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { loadFrontend } = require('./frontend-helpers');
+
+test('seed previews are available while private uploads retain their original path', () => {
+    const fs = require('node:fs'), path = require('node:path');
+    const {exports:{photoPreviewUrl}} = loadFrontend('public/js/hazard-photo-credits.js', ['photoPreviewUrl']);
+    assert.equal(photoPreviewUrl('/uploads/user/report.jpg'), '/uploads/user/report.jpg');
+    const root=path.join(__dirname,'../public/uploads/seed');
+    for (const file of fs.readdirSync(root).filter(file => /\.(jpg|png|webp)$/i.test(file))) {
+        const preview=photoPreviewUrl('/uploads/seed/'+file);
+        assert.ok(fs.existsSync(path.join(__dirname,'../public',preview)), 'Missing preview for '+file);
+        assert.ok(fs.statSync(path.join(__dirname,'../public',preview)).size < fs.statSync(path.join(root,file)).size);
+    }
+});
 const { exports: { escapeHtml } } = loadFrontend('public/js/utils.js',['escapeHtml']);
 const { exports: viewer } = loadFrontend('public/js/photo-viewer.js',[
     'boundedPhotoTransform','expandPhotoButton','openPhotoViewer'

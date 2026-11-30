@@ -18,7 +18,7 @@ import { fetchHazardDetail } from './api.js';
 import { riskCardsMarkup, initRiskCards } from './risk-cards.js';
 import { assessmentText, isPreparedAssessment } from './assessment-copy.js';
 import { initPlanNavigation } from './plan-navigation.js';
-import { photoCaptionMarkup } from './hazard-photo-credits.js';
+import { photoCaptionMarkup, photoPreviewUrl } from './hazard-photo-credits.js';
 import { expandPhotoButton, openPhotoViewer } from './photo-viewer.js';
 
 let _drawerEl = null;
@@ -282,7 +282,7 @@ ${!assessment?.assessed_level&&hazard.reported_level?`<span class="badge badge-d
 
         <!-- PHOTO SECTION -->
         ${!isLive ? `<div class="hazard-photo-wrap">
-            ${photoSrc ? `<img src="${escapeHtml(photoSrc)}"
+            ${photoSrc ? `<img src="${escapeHtml(photoPreviewUrl(photoSrc))}" decoding="async"
                  class="hazard-photo"
                  alt="${escapeHtml(hazard.title)}"
  />` : ''}

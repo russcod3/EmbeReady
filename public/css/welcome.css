@@ -17,6 +17,8 @@
 .welcome-trace { stroke: currentColor; stroke-width: 1; }
 .welcome-trace-soft { opacity: .5; }
 .welcome-trace-dotted { stroke-dasharray: 2 5; animation: welcome-trace-flow 20s linear infinite; }
+.welcome-page[data-interacting] .ember-puppet *,
+.welcome-page[data-interacting] .welcome-trace { animation-play-state:paused!important; }
 .welcome-page::after { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(90deg, #f5f3ffef 0%, #f1eefce8 28%, #eeeafba8 47%, #e4def50a 72%), linear-gradient(0deg, #efecf9a8, transparent 24%, transparent 80%, #eeeaf777); }
 .welcome-header { display: flex; align-items: center; justify-content: space-between; flex: 0 0 auto; gap: 24px; padding: 22px clamp(24px, 5.2vw, 88px); background: transparent; }
 .welcome-header .topbar-wordmark { display: flex; align-items: center; gap: 9px; color: var(--welcome-ink); font-size: 23px; letter-spacing: -.9px; text-transform: none; }
@@ -121,9 +123,8 @@
     .welcome-footer-message { display: none; }
 }
 @media (max-width: 767px) {
-    .welcome-header { flex-wrap: nowrap; gap: 8px; padding: 14px 20px; }
-    .welcome-header .topbar-wordmark { gap: 0; }
-    .welcome-header .topbar-wordmark > span:not(.ember-puppet) { display: none; }
+    .welcome-header { flex-wrap: wrap; gap: 8px; padding: 14px 20px; }
+    .welcome-header .topbar-wordmark { gap: 6px; flex-shrink: 0; font-size: 18px; }
     .welcome-header .welcome-tools { margin: 0 0 0 auto; gap: 10px; }
     .welcome-tools .language-switch button { min-height: 38px; padding-inline: 9px; font-size: 11px; }
     .welcome-tools .theme-toggle { width: 76px; height: 36px; }

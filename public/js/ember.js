@@ -35,7 +35,7 @@ if (hud) {
     function renderState() {
         // Report feedback takes priority; walking follows map movement only.
         const success = confirmation?.classList.contains('is-visible') && confirmation.dataset.state === 'saved';
-        const thinking = submit?.disabled;
+        const thinking = submit?.getAttribute('aria-busy') === 'true';
         const pose = success ? 'success' : thinking ? 'thinking' : mapMoving ? 'walking' : temporaryState;
         document.querySelectorAll('.ember-puppet:not(.welcome-puppet)').forEach(p => { p.dataset.pose = pose; });
         message.textContent = success ? S.ember.saved : thinking ? S.ember.thinking : pose === 'greeting' ? S.ember.hello : pose === 'walking' ? S.ember.walking : S.ember.idle;
@@ -62,7 +62,7 @@ if (hud) {
     reduced.addEventListener('change', updateMotion);
     document.addEventListener('visibilitychange', updateMotion);
     window.addEventListener('language:changed',()=>{updateMotion();renderState();});
-    if (submit) new MutationObserver(renderState).observe(submit, { attributes: true, attributeFilter: ['disabled'] });
+    if (submit) new MutationObserver(renderState).observe(submit, { attributes: true, attributeFilter: ['aria-busy'] });
     if (confirmation) new MutationObserver(renderState).observe(confirmation, { attributes: true, attributeFilter: ['class','data-state'] });
     updateMotion(); renderState();
 }

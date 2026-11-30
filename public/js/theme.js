@@ -12,8 +12,9 @@ export function initTheme() {
         host.innerHTML = `<button type="button" class="theme-toggle" role="switch"><span class="eclipse-art" aria-hidden="true">${eclipseMarkup}</span></button>`;
     });
     let frame, position = theme === 'dark' ? 3040 : 1720;
-    const tracks = () => [...document.querySelectorAll('.eclipse-art')].flatMap(art => art.getAnimations({subtree:true}));
-    const seek = time => tracks().forEach(animation => { animation.pause(); animation.currentTime = time; });
+    let tracks = [];
+    const refreshTracks = () => { tracks = [...document.querySelectorAll('.eclipse-art')].flatMap(art => art.getAnimations({subtree:true})); };
+    const seek = time => tracks.forEach(animation => { animation.pause(); animation.currentTime = time; });
     const label = () => hosts.forEach(host => {
         const button = host.querySelector('button');
         button.setAttribute('aria-checked',String(theme === 'dark'));
@@ -24,6 +25,7 @@ export function initTheme() {
         cancelAnimationFrame(frame);
         theme = next;
         document.documentElement.dataset.theme = theme;
+        refreshTracks();
         document.querySelector('meta[name="theme-color"]')?.setAttribute('content',theme==='dark'?'#101b2b':'#fafbfe');
         label();
         const target = theme === 'dark' ? 3040 : 1720, from = position;
@@ -42,7 +44,7 @@ export function initTheme() {
     window.addEventListener('language:changed',label);
     reduced.addEventListener('change',()=>apply(theme,false));
     system.addEventListener('change',event=>{let saved;try{saved=localStorage.getItem('embeready-theme');}catch{}if(!saved)apply(event.matches?'dark':'light',false);});
-    const visibility = new MutationObserver(()=>seek(position));
+    const visibility = new MutationObserver(()=>{refreshTracks();seek(position);});
     document.querySelectorAll('.view').forEach(view=>visibility.observe(view,{attributes:true,attributeFilter:['class']}));
     apply(theme,false);
 }

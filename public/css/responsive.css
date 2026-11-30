@@ -21,7 +21,6 @@ body:has(dialog[open]) #view-map .ember-puppet * { animation-play-state: paused 
 
 @media (min-width: 768px) and (max-width: 1023px) {
     .map-header { padding-inline: 20px; gap: 12px; }
-    .map-header-wordmark > span:not(.ember-puppet) { display: none; }
     .map-header .nav-toggles { gap: 8px; }
     .map-header .language-switch button { min-height: 40px; padding: 7px 9px; font-size: 12px; }
     .map-header-actions { gap: 8px; }
@@ -34,6 +33,40 @@ body:has(dialog[open]) #view-map .ember-puppet * { animation-play-state: paused 
 }
 
 @media (max-width: 767px) {
+    /* Two clear rows, with full touch targets around the compact controls. */
+    #view-map { --map-header-clearance: calc(max(12px, env(safe-area-inset-top)) + 132px); }
+    .map-header {
+        --map-language-width: 132px;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto auto;
+        grid-template-rows: 44px auto;
+        align-items: center;
+        height: auto;
+        padding: 8px 10px;
+        gap: 8px;
+    }
+    .map-header .map-header-wordmark { grid-column: 1; grid-row: 1; justify-self: start; min-height: 44px; padding: 0; }
+    .map-header .nav-toggles, .map-header .map-header-actions { display: contents; }
+    .map-header .live-counter {
+        grid-column: 2; grid-row: 1; justify-self: end;
+        position: relative; isolation: isolate;
+        min-width: 44px; height: 44px; min-height: 44px;
+        padding: 0 8px; border: 0; background: transparent;
+        font-size: 11px; letter-spacing: 0; white-space: nowrap;
+    }
+    .map-header .live-counter::before { content: ''; position: absolute; z-index: -1; inset: 8px 0; border: 1px solid #ffe1d7; border-radius: 999px; background: #fff3ef; }
+    .map-header .live-counter:hover::before { background: #ffe8df; }
+    .map-header .nav-toggles > [data-theme-control] { grid-column: 3; grid-row: 1; justify-self: end; }
+    .map-header .theme-toggle { width: 76px; height: 44px; }
+    .map-header .eclipse-art { top: 4px; transform: scale(.08); }
+    /* The second row spans the card, independently of the status above. */
+    .map-header .nav-toggles .language-switch { grid-column: 1 / -1; grid-row: 2; justify-self: start; width: var(--map-language-width); padding: 2px; }
+    .map-header .language-switch button { flex: 1; min-width: 44px; min-height: 44px; padding: 6px; font-size: 12px; line-height: 1.25; }
+    .map-header #map-report-btn { grid-column: 1 / -1; grid-row: 2; justify-self: end; min-width: 0; max-width: calc(100% - var(--map-language-width) - 8px); min-height: 44px; height: auto; padding: 8px 10px; gap: 6px; font-size: 12px; line-height: 1.25; }
+    .map-header #map-report-btn > [data-i18n] { min-width: 0; white-space: normal; }
+    .map-header .report-button-icon { flex-shrink: 0; width: 18px; height: 18px; }
+    .explore-hud, #hazard-drawer { max-height: calc(100% - var(--map-header-clearance)); }
+    .map-empty-state { top: var(--map-header-clearance); }
     .explore-hud { padding-bottom: max(28px, env(safe-area-inset-bottom)); }
     .explore-hud .sheet-grabber { position: sticky; top: 0; z-index: 4; background: inherit; }
     .explore-hud .sheet-tools { position: sticky; top: 28px; z-index: 3; padding-bottom: 6px; background: inherit; }
@@ -49,11 +82,14 @@ body:has(dialog[open]) #view-map .ember-puppet * { animation-play-state: paused 
     .faq-dialog { max-height: calc(100dvh - 24px); }
 }
 
+@media (max-width: 479px) {
+    .map-header .live-counter { font-size: 10px; }
+}
+
 @media (max-width: 359px) {
-    .map-header .nav-toggles { gap: 6px; }
-    .map-header .theme-toggle { width: 76px; height: 36px; }
-    .map-header .eclipse-art { transform: scale(.08); }
-    .map-header .language-switch button { padding-inline: 8px; font-size: 12px; }
+    .map-header { --map-language-width: 116px; padding-inline: 8px; column-gap: 6px; }
+    .map-header .theme-toggle { width: 68px; }
+    .map-header .eclipse-art { top: 6px; transform: scale(.072); }
     #report-section .report-section-inner { padding: 18px; }
     #report-section .report-heading { font-size: 21px; }
     .contact-copy-row { flex-wrap: wrap; }

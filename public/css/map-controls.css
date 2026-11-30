@@ -57,6 +57,3 @@
 @media(min-width:768px) {
  .explore-hud {width:336px;}
 }
-@media(max-width:400px) {
- :lang(tl) .map-header-wordmark>span:not(.ember-puppet) {display:none;}
-}

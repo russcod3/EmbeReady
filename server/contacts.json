@@ -10,30 +10,12 @@
   },
   {
     "jurisdiction": "Citywide",
-    "agency_type": "BFP",
-    "facility_name": "BFP Batangas City Fire Station",
-    "phone_display": "(043) 301 7966",
-    "phone_dialable": "09156021984",
-    "is_placeholder": false,
-    "sort_order": 2
-  },
-  {
-    "jurisdiction": "Citywide",
     "agency_type": "Police",
     "facility_name": "Batangas City Police Station",
     "phone_display": "(043) 723 2476",
     "phone_dialable": "09164291515",
     "is_placeholder": false,
     "sort_order": 3
-  },
-  {
-    "jurisdiction": "Citywide",
-    "agency_type": "Hospital",
-    "facility_name": "Batangas Medical Center",
-    "phone_display": "(043) 740 8307",
-    "phone_dialable": "09199133102",
-    "is_placeholder": false,
-    "sort_order": 4
   },
   {
     "jurisdiction": "Brgy. 1 (Poblacion)",
@@ -979,5 +961,68 @@
     "phone_dialable": "0437230878",
     "is_placeholder": false,
     "sort_order": 10
+  },
+  {
+    "jurisdiction": "Citywide",
+    "agency_type": "Hospital",
+    "facility_name": "Batangas Medical Center",
+    "phone_display": "(043) 740-8307",
+    "phone_dialable": "+63437408307",
+    "is_placeholder": false,
+    "sort_order": 8
+  },
+  {
+    "jurisdiction": "Citywide",
+    "agency_type": "Hospital",
+    "facility_name": "St. Patrick's Hospital Medical Center",
+    "phone_display": "(043) 723-7089",
+    "phone_dialable": "+63437237089",
+    "is_placeholder": false,
+    "sort_order": 8
+  },
+  {
+    "jurisdiction": "Citywide",
+    "agency_type": "Hospital",
+    "facility_name": "Batangas Healthcare Specialists Medical Center",
+    "phone_display": "(043) 403-8642",
+    "phone_dialable": "+63434038642",
+    "is_placeholder": false,
+    "sort_order": 8
+  },
+  {
+    "jurisdiction": "Citywide",
+    "agency_type": "Hospital",
+    "facility_name": "United Doctors of St. Camillus de Lellis Hospital and Medical Center",
+    "phone_display": "(043) 740-3087",
+    "phone_dialable": "+63437403087",
+    "is_placeholder": false,
+    "sort_order": 8
+  },
+  {
+    "jurisdiction": "Citywide",
+    "agency_type": "Hospital",
+    "facility_name": "Golden Gate Batangas Hospital Inc",
+    "phone_display": "(043) 723-2508",
+    "phone_dialable": "+63437232508",
+    "is_placeholder": false,
+    "sort_order": 8
+  },
+  {
+    "jurisdiction": "Citywide",
+    "agency_type": "Hospital",
+    "facility_name": "Jesus of Nazareth Hospital",
+    "phone_display": "(043) 723-4144",
+    "phone_dialable": "+63437234144",
+    "is_placeholder": false,
+    "sort_order": 8
+  },
+  {
+    "jurisdiction": "Citywide",
+    "agency_type": "BFP",
+    "facility_name": "LNG PH Fire & Rescue Building",
+    "phone_display": "(043) 300-3333",
+    "phone_dialable": "+63433003333",
+    "is_placeholder": false,
+    "sort_order": 6
   }
 ]

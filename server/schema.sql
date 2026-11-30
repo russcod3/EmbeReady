@@ -292,3 +292,22 @@ CREATE TABLE IF NOT EXISTS report_pin_location_details (
     previous_address  TEXT,
     address           TEXT
 );
+
+-- Private browser ownership is separate from public report references and payloads.
+CREATE TABLE IF NOT EXISTS report_access (
+    report_id INTEGER PRIMARY KEY REFERENCES reports(id) ON DELETE CASCADE,
+    token_hash TEXT NOT NULL,
+    expires_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_report_access_owner ON report_access(token_hash, expires_at);
+
+CREATE TABLE IF NOT EXISTS assessment_attempts (
+    id INTEGER PRIMARY KEY,
+    hazard_id INTEGER REFERENCES hazards(id) ON DELETE SET NULL,
+    attempted_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_assessment_attempts_hazard ON assessment_attempts(hazard_id, attempted_at);
+CREATE TABLE IF NOT EXISTS ai_daily_usage (
+    day TEXT PRIMARY KEY,
+    requests INTEGER NOT NULL CHECK (requests >= 0)
+);

@@ -6,6 +6,8 @@ const db=require('./db');
 const ai=require('./ai');
 const {VERSION}=require('./ai/contract');
 const installSaved=require('./install-saved-assessments');
+const security=require('./security-config');
+const limits=require('./assessment-limits');
 const pending=[];
 const inFlight=new Set();
 let working=0;
@@ -44,14 +46,17 @@ function saveResult(input,result){
  });
 }
 async function processOne(input){
- db.prepare("UPDATE assessment_jobs SET state='processing',updated_at=datetime('now') WHERE hazard_id=?").run(input.hazard.id);
- try{saveResult(input,await ai.assessReport(input.context,input.barangay));}
+ try{
+  limits.reserveAttempt(input.hazard.id,{retry:input.retry});
+  db.prepare("UPDATE assessment_jobs SET state='processing',updated_at=datetime('now') WHERE hazard_id=?").run(input.hazard.id);
+  saveResult(input,await ai.assessReport(input.context,input.barangay,{beforeRequest:limits.reserveProviderRequest}));
+ }
  catch(error){
   const code=error.code||('AI_HTTP_'+(error.status||'ERROR'));
   db.prepare("UPDATE assessment_jobs SET state='unavailable',run_id=NULL,error_code=?,updated_at=datetime('now') WHERE hazard_id=?").run(code,input.hazard.id);
   console.warn('[assessment]',input.hazard.ref_code,code,error.message);
   // A shared authentication/model/quota failure must not fan out to every record.
-  if([400,401,403,404,429,500,502,503,504].includes(error.status)||['AI_NOT_CONFIGURED','AI_NETWORK'].includes(code)){
+  if([400,401,403,404,429,500,502,503,504].includes(error.status)||['AI_NOT_CONFIGURED','AI_NETWORK','AI_DAILY_LIMIT'].includes(code)){
    for(const queued of pending.splice(0)){db.prepare("UPDATE assessment_jobs SET state='unavailable',error_code=?,updated_at=datetime('now') WHERE hazard_id=?").run(code,queued.hazard.id);inFlight.delete(queued.hazard.id);}
   }
  }
@@ -60,7 +65,7 @@ function drain(){
  while(working<concurrency&&pending.length){const input=pending.shift();working++;processOne(input).finally(()=>{working--;inFlight.delete(input.hazard.id);drain();});}
 }
 function enqueue(id,{force=false,priority=true}={}){
- id=Number(id);if(inFlight.has(id))return;
+ id=Number(id);if(inFlight.has(id))return {accepted:false,code:'AI_IN_FLIGHT'};
  const input=buildInput(id);
  if(installSaved.isPreparedMock(input.hazard.ref_code)){installSaved(db,{activeHazardIds:inFlight});return;}
  const preserved=db.prepare("SELECT r.input_json FROM assessment_jobs j JOIN assessment_runs r ON r.id=j.run_id WHERE j.hazard_id=? AND j.state='completed'").get(id);
@@ -68,27 +73,52 @@ function enqueue(id,{force=false,priority=true}={}){
  if(input.hazard.status==='active'&&!input.hazard.is_demo)return;
  const existing=db.prepare('SELECT * FROM assessment_jobs WHERE hazard_id=?').get(id);
  if(!force&&existing?.input_hash===input.hash&&existing.state==='completed')return;
- // Failed jobs have a cooldown across reloads; explicit retry bypasses it.
- if(!force&&existing?.input_hash===input.hash&&existing.state==='unavailable'&&Date.now()-Date.parse(existing.updated_at+'Z')<60000)return;
- const state=ai.configured()?'queued':'unavailable';
- db.prepare("INSERT INTO assessment_jobs(hazard_id,state,input_hash,error_code) VALUES(?,?,?,?) ON CONFLICT(hazard_id) DO UPDATE SET state=excluded.state,input_hash=excluded.input_hash,run_id=NULL,error_code=excluded.error_code,updated_at=datetime('now')").run(id,state,input.hash,state==='unavailable'?'AI_NOT_CONFIGURED':null);
+ input.retry=Boolean(existing);
+ const reason=limits.blocked(id,{retry:input.retry}) || (pending.length>=security.queueSize?{code:'AI_QUEUE_LIMIT'}:null);
+ // Never discard a published result just because a new attempt is currently blocked.
+ if(reason&&existing?.state==='completed')return {accepted:false,...reason};
+ const state=ai.configured()&&!reason?'queued':'unavailable';
+ const code=!ai.configured()?'AI_NOT_CONFIGURED':reason?.code||null;
+ db.prepare("INSERT INTO assessment_jobs(hazard_id,state,input_hash,error_code) VALUES(?,?,?,?) ON CONFLICT(hazard_id) DO UPDATE SET state=excluded.state,input_hash=excluded.input_hash,run_id=NULL,error_code=excluded.error_code,updated_at=datetime('now')").run(id,state,input.hash,code);
  if(state==='queued'){inFlight.add(id);if(priority)pending.unshift(input);else pending.push(input);queueMicrotask(drain);}
+ return {accepted:state==='queued',code};
 }
 function startAll({retry=false}={}){
  installSaved(db,{activeHazardIds:inFlight});
  // Page loading reads saved results. Only explicit retries can invoke Gemini here.
  if(retry){
-  const hazards=db.prepare("SELECT h.id FROM hazards h JOIN assessment_jobs j ON j.hazard_id=h.id WHERE h.status<>'active' AND j.state='unavailable' ORDER BY h.id").all();
-  for(const {id}of hazards)enqueue(id,{force:true,priority:false});
+  retryFailed({admin:true});
  }
  return status();
 }
-function status(){
+function failedReports(ownerHash){
+ const ownerClause=ownerHash?'AND EXISTS (SELECT 1 FROM reports r JOIN report_access a ON a.report_id=r.id WHERE r.hazard_id=h.id AND a.token_hash=? AND a.expires_at>?)':'';
+ return db.prepare(`SELECT h.id FROM hazards h JOIN assessment_jobs j ON j.hazard_id=h.id
+  WHERE h.is_demo=0 AND h.status<>'active' AND h.active_started_at IS NULL AND j.state='unavailable'
+  AND EXISTS (SELECT 1 FROM reports r WHERE r.hazard_id=h.id AND r.honeypot_triggered=0)
+  ${ownerClause} ORDER BY h.id LIMIT 1000`).all(...(ownerHash?[ownerHash,new Date().toISOString()]:[]));
+}
+function retryFailed({ownerHash=null,admin=false}={}){
+ if(!admin&&!ownerHash)return {accepted:0};
+ let accepted=0;
+ for(const {id}of failedReports(admin?null:ownerHash)){
+  if(pending.length>=security.queueSize)break;
+  if(limits.blocked(id,{retry:true}))continue;
+  if(enqueue(id,{force:true,priority:false})?.accepted)accepted++;
+ }
+ return {accepted};
+}
+function status(ownerHash=null){
  const totals={queued:0,processing:0,completed:0,unavailable:0,total:0};
  const rows=db.prepare('SELECT state,COUNT(*) AS n FROM assessment_jobs GROUP BY state').all();
  for(const row of rows){totals[row.state]=row.n;totals.total+=row.n;}
  const errors=db.prepare("SELECT DISTINCT error_code FROM assessment_jobs WHERE state='unavailable'").all().map(x=>x.error_code);
- return{...totals,errors,configured:ai.configured()};
+ const owned=ownerHash?failedReports(ownerHash):[];
+ const eligibility=owned.map(({id})=>limits.blocked(id,{retry:true}));
+ const waits=eligibility.filter(reason=>reason?.retryAfter>0).map(reason=>reason.retryAfter);
+ return{...totals,errors,configured:ai.configured(),
+  retryable:ai.configured()&&pending.length<security.queueSize?eligibility.filter(reason=>!reason).length:0,
+  retry_after_seconds:waits.length?Math.min(...waits):0};
 }
 function detail(id){
  const row=db.prepare('SELECT j.state,j.error_code,r.id AS run_id,r.result_json,r.created_at FROM assessment_jobs j LEFT JOIN assessment_runs r ON r.id=j.run_id WHERE j.hazard_id=?').get(id);
@@ -99,4 +129,4 @@ function detail(id){
  return{assessment,plan,ai_status:'completed',ai_error:null};
 }
 const waitForIdle=async()=>{while(working||pending.length)await new Promise(resolve=>setTimeout(resolve,10));};
-module.exports={buildInput,enqueue,startAll,status,detail,waitForIdle};
+module.exports={buildInput,enqueue,startAll,retryFailed,status,detail,waitForIdle};
