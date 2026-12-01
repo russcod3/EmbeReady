@@ -40,7 +40,7 @@
 .welcome-map-button { display: inline-flex; align-items: center; justify-content: space-between; gap: 30px; max-width: 100%; min-height: 56px; padding: 15px 20px; border: 1px solid #ffffff24; border-radius: 14px; background: linear-gradient(120deg, #5b41dc, #3926b8); color: #fff; box-shadow: 0 7px 19px #5034c424, inset 0 1px 0 #ffffff21; font-size: 13px; font-weight: 600; line-height: 1.5; text-align: left; transition: transform .2s, box-shadow .2s; }
 .welcome-map-button:hover { transform: translateY(-2px); box-shadow: 0 10px 24px #5034c438; }
 .welcome-map-button .welcome-button-arrow { display: grid; place-items: center; flex-shrink: 0; width: 26px; height: 26px; border: 1px solid #ffffff38; border-radius: 50%; font-size: 19px; font-weight: 400; }
-.welcome-button-note { margin: 0 0 0 2px; color: #71698d; font-size: 10px; letter-spacing: .5px; }
+.welcome-button-note { margin: 0 0 0 2px; color:var(--welcome-muted); font-size: 10px; letter-spacing: .5px; }
 .welcome-features { display: flex; flex-wrap: wrap; gap: 10px 17px; margin: 28px 0 22px; color: #5d5278; font-size: 11px; }
 .welcome-features span { display: inline-flex; align-items: center; gap: 6px; }
 .welcome-features span::before { content: '✓'; display: grid; place-items: center; width: 12px; height: 12px; border: 1px solid #aea1d5; border-radius: 50%; color: #7d6aa9; font-size: 8px; }
@@ -53,7 +53,7 @@
 .welcome-search .landing-search-input::placeholder { color: #7b7192; }
 .welcome-search .search-btn { min-width: 74px; height: 46px; padding: 10px 16px; border-radius: 11px; background: #4a34bd; color: #fff; box-shadow: none; font-size: 12px; letter-spacing: 0; text-transform: none; }
 .welcome-search .landing-quickjump { flex-wrap: wrap; gap: 6px; margin-top: 12px; }
-.welcome-search .quickjump-label { color: #74658f; font-size: 10px; }
+.welcome-search .quickjump-label { color:var(--welcome-muted); font-size: 10px; }
 .welcome-search .quickjump-chip { padding: 7px 10px; border: 1px solid #c9bfea; border-radius: 8px; background: #f8f5ffe0; color: #60517f; font-size: 10px; letter-spacing: 0; text-transform: none; }
 .welcome-search .search-autocomplete { z-index: 10; border-color: #ccc1ea; box-shadow: 0 12px 32px #3125721f; }
 .welcome-stage { position: relative; display: grid; place-items: center; align-self: stretch; min-width: 0; min-height: 400px; isolation: isolate; }
@@ -62,11 +62,11 @@
 .welcome-character { position: relative; width: 276px; height: 331px; max-width: 85%; z-index: 2; transform-origin: bottom center; filter: drop-shadow(0 20px 22px #29137c25); animation: welcome-emerge 1.1s cubic-bezier(.16, 1, .3, 1) both; }
 .welcome-character .ember-puppet { width: 100%; height: 100%; }
 .welcome-speech { position: absolute; z-index: 3; right: -4px; top: calc(50% - 155px); padding: 12px 17px; border: 1px solid #ffffff9e; border-radius: 18px 18px 18px 4px; background: #f9f6ffe8; color: #64508c; box-shadow: 0 7px 25px #35246d0c; font-size: 12px; animation: welcome-hello .5s .9s ease-out both; }
-.welcome-footer { display: flex; align-items: center; justify-content: space-between; flex: 0 0 auto; gap: 20px; padding: 22px max(110px, 7vw) 24px clamp(24px, 5.2vw, 88px); border-top: 1px solid #77649c1c; color: #7e7197; font-size: 10px; }
+.welcome-footer { display: flex; align-items: center; justify-content: space-between; flex: 0 0 auto; gap: 20px; padding: 22px max(110px, 7vw) 24px clamp(24px, 5.2vw, 88px); border-top: 1px solid #77649c1c; color:var(--welcome-muted); font-size: 10px; }
 .welcome-made-for { display: inline-flex; align-items: center; gap: 8px; }
 .welcome-made-for::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: #8b77ba; }
 .welcome-footer-message { margin-left: auto; }
-.welcome-motion-toggle { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 36px; padding: 7px 10px; border: 1px solid #9d90bc38; border-radius: 9px; color: #75658e; font-size: 10px; white-space: nowrap; }
+.welcome-motion-toggle { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 36px; padding: 7px 10px; border: 1px solid #9d90bc38; border-radius: 9px; color:var(--welcome-muted); font-size: 10px; white-space: nowrap; }
 .welcome-motion-toggle:hover { background: #ffffff45; }
 .welcome-motion-toggle:disabled { cursor: default; opacity: .75; }
 .welcome-play-icon { display: none; }

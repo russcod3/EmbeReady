@@ -26,7 +26,7 @@
 [data-theme='dark'] .level-switches .filter-chip.is-active,[data-theme='dark'] .language-switch button[aria-pressed='true'],[data-theme='dark'] .infra-toggle-active{background:#1e456e;color:#edf6ff;border-color:#72b4ff;box-shadow:0 0 12px #459eff52}
 [data-theme='dark'] .filter-remove{color:#bcddff}[data-theme='dark'] .filter-remove:hover{background:#38618e}
 [data-theme='dark'] :is(.risk-overview-meta strong,.risk-overall-value,.factor-field-note strong,.factor-deck-heading,.plan-step){color:#e2ebfa}
-[data-theme='dark'] :is(.plan-tabs,.plan-local-note,.dialog-close,.faq-close){background:#26374e;color:#d8e6f8}
+[data-theme='dark'] :is(.plan-header,.plan-tabs-shell,.plan-tabs,.plan-local-note,.dialog-close,.faq-close){background:#26374e;color:#d8e6f8}
 [data-theme='dark'] .plan-tab{color:#9eafc5}[data-theme='dark'] .plan-tab.is-active{color:white}
 [data-theme='dark'] :is(.risk-overview,.responder-card,.faq-content details){border-color:#354860}
 [data-theme='dark'] :is(.map-empty-state,.hazard-empty-state){background:#233d5d;color:#e1efff;border-color:#5c80aa}
@@ -40,6 +40,18 @@
 
 [data-theme='dark'] :is(.filter-reset,.welcome-search){color:#9ccaff}
 [data-theme='dark'] .sheet-tools button{background:#25425f;color:#d9edff}
+
+/* Keep text paired with the surface it is displayed on. */
+:root[data-theme='dark']{--link-color:#a9d0ff;--risk-low-bg:#443a21;--risk-low-ink:#f5d776;--risk-mod-bg:#4b3224;--risk-mod-ink:#ffc18a;--risk-heavy-bg:#4b2835;--risk-heavy-ink:#ffb7bf}
+[data-theme='dark'] .plan-content[data-tab='prohibited'] .plan-step{color:#ffe5e8}
+[data-theme='dark'] .contact-call-btn:hover{background:#1e456b}
+[data-theme='dark'] .live-counter{color:#ffd1ca;background:#51312f;border-color:#8b4f49}
+[data-theme='dark'] .map-header .live-counter::before{background:#51312f;border-color:#8b4f49}
+[data-theme='dark'] .map-header .live-counter:hover::before{background:#64403a}
+[data-theme='dark'] .map-legend{background:#18263af5;border-color:#354860;color:#edf2fb}
+[data-theme='dark'] :is(.factor-prev,.factor-next){background:#26374e;color:#d8e6f8;border-color:#465c79}
+[data-theme='dark'] :is(.factor-prev,.factor-next):hover{background:#354860}
+.leaflet-control-attribution a{color:#075878}
 
 /* Navigation controls belong to the top bar; help is fixed to the viewport. */
 .nav-toggles{display:flex;align-items:center;gap:10px;flex-shrink:0}
