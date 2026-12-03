@@ -239,7 +239,7 @@ test('every actual provider call including response repair consumes the durable 
             factors_json: Object.fromEntries(Object.entries(FACTORS).map(([key, factor]) => [key, {
                 score: factor.max, max_score: factor.max, reason: 'Fixture observation.', evidence_refs: ['report.description']
             }])) },
-        plan: { ...Object.fromEntries(['before_steps', 'during_steps', 'after_steps', 'evacuation_tips', 'prohibited_actions']
+        plan: { ...Object.fromEntries(['what_to_do', 'what_not_to_do', 'emergency_steps', 'evacuation_tips']
             .map(key => [key, ['Keep clear.', 'Contact responders.']])), local_context_notes: 'Fixture only.' }
     };
     global.fetch = async () => {

@@ -50,6 +50,7 @@ test('shared archive images link to the current hazard credit without inventing 
     const shared=Object.entries(illustrativePhotos).find(([,entry])=>entry.references.length>1);
     assert.ok(shared);
     for(const ref of shared[1].references) assert.ok(photoCaptionMarkup(shared[0],ref).includes('#'+ref));
-    assert.match(photoCaptionMarkup(shared[0],shared[1].reference),/Representative illustration/);
+    assert.match(photoCaptionMarkup(shared[0],shared[1].reference),/Source and credits/);
+    assert.doesNotMatch(photoCaptionMarkup(shared[0],shared[1].reference),/Representative|not been verified|scenario image|Illustrative composite/);
     assert.equal(photoCaptionMarkup('/uploads/user/original.png'),'');
 });

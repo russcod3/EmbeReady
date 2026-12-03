@@ -4,10 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>EmbeReady — Starting Application</title>
+  <link rel="stylesheet" href="./public/css/tokens.css">
+  <link rel="stylesheet" href="./public/css/brand.css">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-family: var(--font-body);
       background: #0f172a;
       color: #f8fafc;
       min-height: 100vh;
@@ -96,12 +98,12 @@
       });
   </script>
 </head>
-<body>
+<body class="brand-startup">
   <div class="card">
     <div class="badge">Node.js Express App</div>
-    <h1>Open EmbeReady on Port 3000</h1>
+    <h1>Open <span class="brand-name brand-name--inline">EmbeReady</span> on Port 3000</h1>
     <p>
-      EmbeReady requires its Node.js backend for database and hazard map features.
+      <span class="brand-name brand-name--inline">EmbeReady</span> requires its Node.js backend for database and hazard map features.
       If the backend server is running, you will be redirected automatically.
     </p>
     <div>

@@ -125,7 +125,7 @@ function detail(id){
  if(!row||row.state!=='completed'||!row.result_json)return{assessment:null,plan:null,ai_status:row?.state||'not_started',ai_error:row?.error_code||null};
  const result=JSON.parse(row.result_json),assessment={...result.assessment,id:row.run_id,created_at:row.created_at};
  assessment.factors=JSON.parse(assessment.factors_json);
- const plan=result.plan?{...result.plan}:null;if(plan)for(const key of ['before_steps','during_steps','after_steps','evacuation_tips','prohibited_actions'])plan[key]=JSON.parse(plan[key+'_json']);
+ const plan=result.plan?{...result.plan}:null;if(plan)for(const key of ['before_steps','during_steps','after_steps','evacuation_tips','prohibited_actions'])if(plan[key+'_json'])plan[key]=JSON.parse(plan[key+'_json']);
  return{assessment,plan,ai_status:'completed',ai_error:null};
 }
 const waitForIdle=async()=>{while(working||pending.length)await new Promise(resolve=>setTimeout(resolve,10));};

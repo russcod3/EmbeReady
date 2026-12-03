@@ -454,7 +454,6 @@ ul, ol { list-style: none; }
     cursor: pointer;
     transition: background var(--dur-fast);
 }
-.live-counter:hover { background: rgba(220,38,38,0.16); }
 .live-counter .live-dot {
     width: 6px;
     height: 6px;

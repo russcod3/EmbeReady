@@ -1099,10 +1099,7 @@
 ───────────────────────────────────────────────────────────────────────────── */
 
 /* Remove default Leaflet outline */
-.leaflet-container {
-    font-family: var(--font-body) !important;
-    background: var(--color-charcoal-600);
-}
+
 
 /* Custom circular marker */
 .er-marker {
@@ -1151,7 +1148,7 @@
 
 /* Tooltip popup (Leaflet) */
 /* .er-tooltip-wrap is added to the outer .leaflet-tooltip via className option in bindTooltip */
-.leaflet-tooltip.er-tooltip-wrap,
+.er-map-tooltip .maplibregl-popup-content,
 .er-tooltip-wrap {
     background: transparent !important;
     border: none !important;
@@ -1162,7 +1159,7 @@
     white-space: normal !important;
     word-break: break-word !important;
 }
-.leaflet-tooltip.er-tooltip-wrap::before,
+.er-map-tooltip .maplibregl-popup-tip,
 .er-tooltip-wrap::before,
 .er-tooltip::before {
     display: none !important;
@@ -1194,7 +1191,7 @@
 }
 
 /* Custom Leaflet popup (minimal, mostly we use the drawer) */
-.leaflet-popup-content-wrapper {
+.maplibregl-popup-content {
     display: none;
 }
 
@@ -1296,23 +1293,23 @@
    Override Leaflet's default popup only for infra markers (others use drawer)
 ============================================================================= */
 
-.infra-leaflet-popup .leaflet-popup-content-wrapper {
+.infra-map-popup .maplibregl-popup-content {
     display: block !important;
     background: #1e2433;
     border: 1px solid rgba(99,102,241,0.25);
     border-radius: 10px;
-    box-shadow: 0 8px 32px rgba(0,0,0,0.55), 0 2px 8px rgba(0,0,0,0.3);
+    box-shadow: none;
     padding: 0;
     overflow: hidden;
     min-width: 240px;
 }
-.infra-leaflet-popup .leaflet-popup-content {
+.infra-map-popup .maplibregl-popup-content {
     margin: 0;
     width: auto !important;
 }
-.infra-leaflet-popup .leaflet-popup-tip-container { display: block; }
-.infra-leaflet-popup .leaflet-popup-tip { background: #1e2433; }
-.infra-leaflet-popup .leaflet-popup-close-button {
+.infra-map-popup .maplibregl-popup-tip { display: block; }
+.infra-map-popup .maplibregl-popup-tip { background: #1e2433; }
+.infra-map-popup .maplibregl-popup-close-button {
     color: #6b7280 !important;
     font-size: 18px !important;
     top: 8px !important;
@@ -1320,7 +1317,7 @@
     transition: color 0.15s;
     background: none !important;
 }
-.infra-leaflet-popup .leaflet-popup-close-button:hover { color: #e5e7eb !important; }
+.infra-map-popup .maplibregl-popup-close-button:hover { color: #e5e7eb !important; }
 
 /* Popup inner layout */
 .infra-popup {

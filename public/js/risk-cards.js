@@ -7,7 +7,7 @@ export function riskCardsMarkup(factors){
  const entries=Object.entries(factors||{});
  if(!entries.length)return '';
  return `<section class="factor-carousel" aria-roledescription="carousel" aria-label="${S.factors.cards}" tabindex="0">
-  <div class="factor-deck-heading"><span>${S.factors.title}</span><span class="factor-count" aria-live="polite"></span></div>
+  <div class="factor-deck-heading"><span class="factor-count" aria-live="polite"></span></div>
   <div class="factor-stage"><img class="factor-glow factor-glow-violet" src="${asset('glow-violet')}" alt=""><img class="factor-glow factor-glow-gold" src="${asset('glow-gold')}" alt="">
    <div class="factor-stack">${entries.map(([key,f],index)=>{const light=index%5===0;return `<article class="risk-factor-card factor-palette-${index%5}" data-factor-index="${index}" aria-roledescription="slide" aria-label="${index+1} of ${entries.length}: ${escapeHtml(labelFor(key))}">
     <div class="factor-card-art" aria-hidden="true"><img class="factor-ring factor-ring-1" src="${asset('ring-'+(light?'light':'dark')+'-1')}" alt=""><img class="factor-ring factor-ring-2" src="${asset('ring-'+(light?'light':'dark')+'-2')}" alt=""><div class="factor-gloss"></div></div>

@@ -9,8 +9,7 @@
 
     <link rel="icon" type="image/png" sizes="64x64" href="./images/ember-icon.png">
 
-    <!-- Leaflet CSS -->
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <link rel="stylesheet" href="./vendor/maplibre-gl/5.24.1/maplibre-gl.css">
 
     <!-- Application Design System -->
     <link rel="stylesheet" href="./css/tokens.css">
@@ -29,6 +28,10 @@
     <link rel="stylesheet" href="./css/responsive.css">
     <link rel="stylesheet" href="./css/welcome.css">
     <link rel="stylesheet" href="./css/report-flow.css">
+    <link rel="preload" href="./fonts/righteous/Righteous-Regular.ttf" as="font" type="font/ttf" crossorigin>
+    <link rel="stylesheet" href="./css/native-map.css">
+    <link rel="stylesheet" href="./css/brand.css">
+    <link rel="stylesheet" href="./css/drawer-sections.css">
 </head>
 <body>
     <div id="app">
@@ -60,7 +63,7 @@
             <section class="welcome-hero">
                 <div class="welcome-copy">
                     <span class="welcome-eyebrow" data-i18n="welcome.eyebrow">A safer community starts with us</span>
-                    <h1><span class="welcome-title-line" data-i18n="welcome.heading">Welcome to</span><br><span data-i18n="welcome.accent">EmbeReady.</span></h1>
+                    <h1><span class="welcome-title-line" data-i18n="welcome.heading">Welcome to</span><br><span class="brand-name" data-i18n="welcome.accent">EmbeReady.</span></h1>
                     <p data-i18n="welcome.intro">I’m Ember, your fire safety companion. Explore nearby fire hazards, understand the risks, and help keep Batangas City informed.</p>
                     <div class="welcome-actions">
                         <button type="button" id="landing-explore-btn" class="welcome-map-button"><span data-i18n="welcome.explore">Go to the fire hazard map</span><span class="welcome-button-arrow" aria-hidden="true">↗</span></button>
@@ -106,7 +109,7 @@
 
                 <div class="map-header-actions">
                     <!-- Live Fire Counter -->
-                    <button type="button" id="live-fire-counter" class="live-counter is-hidden" title="Filter to active fires" aria-label="Show live fires">
+                    <button type="button" id="live-fire-counter" class="live-counter is-hidden" aria-label="Show live fires">
                         <span class="live-dot" aria-hidden="true"></span>
                         <span id="live-counter-text">0 Live</span>
                     </button>
@@ -246,11 +249,11 @@
                                     </details>
                                     <details id="report-address-step" class="report-step" data-report-step="address" hidden>
                                         <summary><span id="report-address-label" data-i18n="flow.address">Street or nearby landmark</span><span class="step-summary" data-step-answer></span><img src="./images/ui/dropdown-chevron.svg" alt="" width="32" height="32"></summary>
-                                        <div class="report-step-body"><input type="text" id="report-address" name="address" class="form-input" aria-labelledby="report-address-label" maxlength="500" placeholder="Help others recognize the spot"></div>
+                                        <div class="report-step-body"><input type="text" id="report-address" name="address" class="form-input" aria-labelledby="report-address-label" maxlength="500" placeholder="Help others recognize the spot" data-i18n-placeholder="flow.addressPlaceholder"></div>
                                     </details>
                                     <details id="report-description-step" class="report-step" data-report-step="description" hidden>
                                         <summary><span id="report-desc-label" data-i18n="flow.description">What can you see?</span><span class="step-summary" data-step-answer></span><img src="./images/ui/dropdown-chevron.svg" alt="" width="32" height="32"></summary>
-                                        <div class="report-step-body"><textarea id="report-desc" name="description" class="form-textarea" aria-labelledby="report-desc-label" maxlength="5000" placeholder="Describe only what you can safely observe."></textarea></div>
+                                        <div class="report-step-body"><textarea id="report-desc" name="description" class="form-textarea" aria-labelledby="report-desc-label" maxlength="5000" placeholder="Describe only what you can safely observe." data-i18n-placeholder="flow.descriptionPlaceholder"></textarea></div>
                                     </details>
                                     <details id="report-photo-step" class="report-step" data-report-step="photo" hidden>
                                         <summary><span id="report-photo-label" data-i18n="flow.photo">Add a photo</span><span class="step-summary" data-step-answer></span><img src="./images/ui/dropdown-chevron.svg" alt="" width="32" height="32"></summary>
@@ -327,8 +330,7 @@
 
     </div>
 
-    <!-- Leaflet JS -->
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script src="./vendor/maplibre-gl/5.24.1/maplibre-gl-csp.js"></script>
 
     <!-- Main Application Entrypoint -->
     <script type="module" src="./js/app.js"></script>

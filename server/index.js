@@ -45,8 +45,9 @@ app.use((req, res, next) => {
         "script-src 'self' https://unpkg.com",
         "style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com",
         "font-src 'self' https://fonts.gstatic.com",
-        "img-src 'self' data: https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://unpkg.com https://*.basemaps.cartocdn.com https://basemaps.cartocdn.com",
-        "connect-src 'self' https://nominatim.openstreetmap.org https://is-on-water.balbona.me",
+        "img-src 'self' data: blob: https://tiles.openfreemap.org https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://unpkg.com https://*.basemaps.cartocdn.com https://basemaps.cartocdn.com",
+        "connect-src 'self' https://tiles.openfreemap.org https://nominatim.openstreetmap.org https://is-on-water.balbona.me",
+        "worker-src 'self'",
         "frame-ancestors 'none'"
     ].join('; '));
     next();

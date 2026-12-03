@@ -65,6 +65,26 @@ test('verification reaches the public map and marking a report fake hides its pu
     assert.equal((await call('/api/hazards/'+item.id)).status,404);
     assert.ok((await call('/api/admin/dashboard?status=fake')).body.data.some(row=>row.id===item.id));
 });
+test('reviewed reports leave Needs review, update counts, and remain in their saved status filters',async()=>{
+    const pending=fixture();
+    const before=(await call('/api/admin/dashboard?status=pending')).body;
+    assert.ok(before.data.some(row=>row.id===pending.id));
+    for(const [decision,status] of [['validated','verified'],['dismissed','fake']]) {
+        const item=fixture();
+        const initial=(await call('/api/admin/dashboard?status=pending')).body;
+        const saved=await call('/api/admin/reports/'+item.ref,'PUT',{decision,evaluated_level:null,notes:'Confirmed with local evidence.',version:0,reason:null});
+        assert.equal(saved.status,200);
+        const queue=(await call('/api/admin/dashboard?status=pending')).body;
+        assert.ok(!queue.data.some(row=>row.id===item.id));
+        assert.ok(queue.data.some(row=>row.id===pending.id),'unrelated pending reports remain');
+        assert.equal(queue.counts.pending,initial.counts.pending-1);
+        assert.equal(queue.counts[status],initial.counts[status]+1);
+        assert.equal(queue.counts.all,initial.counts.all);
+        assert.ok((await call('/api/admin/dashboard?status='+status)).body.data.some(row=>row.id===item.id&&row.review_status===status));
+        assert.ok((await call('/api/admin/dashboard?status=all')).body.data.some(row=>row.id===item.id));
+    }
+});
+
 test('photo scores use a strict above-50-percent threshold and reject invalid values',()=>{
     assert.equal(detector.signal(.5).flagged,false);assert.equal(detector.signal(.50001).flagged,true);assert.equal(detector.signal(.49).flagged,false);
     for(const value of [NaN,Infinity,-.1,1.1,'0.8'])assert.throws(()=>detector.signal(value));

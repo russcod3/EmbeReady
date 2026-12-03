@@ -1,0 +1,8 @@
+MapLibre GL JS 5.24.1 (BSD-3-Clause), unmodified browser distribution.
+https://registry.npmjs.org/maplibre-gl/-/maplibre-gl-5.24.1.tgz
+https://github.com/maplibre/maplibre-gl-js
+License and bundled dependency notices: maplibre-gl/5.24.1/LICENSE.txt
+
+MapLibre is the only map engine, used directly for the map, markers, controls and report picker.
+The CSP build uses a same-origin worker and does not need unsafe-eval.
+Map backgrounds use the default Liberty style at https://tiles.openfreemap.org/styles/liberty.

@@ -14,20 +14,14 @@
  * └── Emergency Crimson — Heavy / Active fire
  *
  * TYPOGRAPHY
- * ├── Barlow Condensed — display headings, signage, labels (600, 700)
- * ├── Barlow           — body, UI prose, descriptions (400, 500, 600)
- * └── IBM Plex Mono    — coordinates, ref numbers, timestamps, data
- *
- * RATIONALE: Barlow Condensed is inspired by California public service
- * typography — highway signage, field operations, emergency dispatch.
- * IBM Plex Mono brings instrument-panel data-readout character.
- * Together they create an emergency field-guide aesthetic without the
- * generic "AI startup" look of Space Grotesk or similar.
+ * ├── Poppins — headings, body, controls, and data (400–800)
+ * ├── Roboto  — report dialogs and form controls (400–700)
+ * └── Righteous — EmbeReady wordmark (defined in brand.css)
  * ─────────────────────────────────────────────────────────────────────────────
  */
 
 /* ── Google Fonts import ──────────────────────────────────────────────────── */
-@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Roboto:wght@400;500;600;700&display=swap');
 
 :root {
     /* ── Brand Colors ─────────────────────────────────────────────────────── */
@@ -133,9 +127,10 @@
     --glow-green:   0 0 20px -2px rgba(16, 185, 129, 0.4);
 
     /* ── Typography ─────────────────────────────────────────────────────── */
-    --font-display:  'Barlow Condensed', 'Arial Narrow', Arial, sans-serif;
-    --font-body:     'Barlow', system-ui, -apple-system, sans-serif;
-    --font-mono:     'IBM Plex Mono', 'Courier New', monospace;
+    --font-body:     'Poppins', system-ui, -apple-system, sans-serif;
+    --font-display:  var(--font-body);
+    --font-mono:     var(--font-body);
+    --font-report:   'Roboto', Arial, Helvetica, sans-serif;
 
     --text-xs:   0.6875rem;  /* 11px — telemetry fine print */
     --text-sm:   0.75rem;    /* 12px */

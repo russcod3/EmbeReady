@@ -1,0 +1,70 @@
+/* One geometric wordmark across the public site, admin, and support pages. */
+@font-face {
+    font-family: 'Righteous';
+    src: url('../fonts/righteous/Righteous-Regular.ttf') format('truetype');
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+}
+
+:root {
+    --font-brand: 'Righteous', 'Arial Rounded MT Bold', system-ui, sans-serif;
+    --brand-ink: #2b244b;
+    --brand-accent: #4931b8;
+}
+[data-theme='dark'] {
+    --brand-ink: #f3edff;
+    --brand-accent: #d2c3ff;
+}
+
+.brand-name {
+    display: inline-block;
+    flex-shrink: 0;
+    font-family: var(--font-brand);
+    font-size: clamp(24px, 2.1vw, 28px);
+    font-style: normal;
+    font-weight: 400;
+    font-synthesis: none;
+    font-kerning: normal;
+    line-height: 1.2;
+    letter-spacing: -.025em;
+    text-transform: none;
+    white-space: nowrap;
+    color: var(--brand-ink);
+    -webkit-text-fill-color: currentColor;
+}
+.welcome-header .brand-name,
+.map-header .map-header-wordmark .brand-name,
+.admin-brand .brand-name { font-size: clamp(24px, 2.1vw, 28px); }
+#view-landing .welcome-copy h1 > .brand-name {
+    max-width: 100%;
+    padding-block: .04em .12em;
+    color: var(--brand-accent);
+    font-size: clamp(48px, 6vw, 82px);
+    font-weight: 400;
+    line-height: 1.12;
+    letter-spacing: -.035em;
+}
+.brand-name.brand-name--inline { font-size: 1em; vertical-align: baseline; }
+.brand-support-link { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; text-decoration: none; }
+.brand-support-link:hover .brand-name { color: var(--brand-accent); }
+.brand-support-link:focus-visible { outline: 3px solid #957be6; outline-offset: 5px; border-radius: 5px; }
+.brand-startup { --brand-ink: #f3edff; --brand-accent: #d2c3ff; }
+
+@media (min-width: 768px) and (max-width: 1100px) {
+    #view-landing .welcome-copy h1 > .brand-name { font-size: clamp(48px, 5.7vw, 62px); }
+}
+@media (max-width: 767px) {
+    .welcome-header .brand-name,
+    .map-header .map-header-wordmark .brand-name,
+    .admin-brand .brand-name { font-size: 21px; }
+    #view-landing .welcome-copy h1 > .brand-name { font-size: clamp(42px, 10.6vw, 68px); }
+}
+@media (max-width: 359px) {
+    .welcome-header .brand-name,
+    .map-header .map-header-wordmark .brand-name,
+    .admin-brand .brand-name { font-size: 18px; }
+    .map-header .map-header-wordmark { gap: 6px; }
+    .map-header .map-header-wordmark .ember-brand { width: 24px; height: 30px; }
+    #view-landing .welcome-copy h1 > .brand-name { font-size: 39px; }
+}

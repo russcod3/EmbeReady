@@ -131,7 +131,7 @@ body:has(#report-section[open],#report-modal[open]) #map *{animation-play-state:
 @media(prefers-reduced-motion:reduce){#report-section::backdrop,#report-modal::backdrop{animation:none;}}
 
 /* Reporting dialogs use a light surface in either map theme. */
-:is(#report-section,#report-modal)[data-report-motion]{--report-field:#f2f3f6;--text-primary:#202124;--text-secondary:#46515d;--text-muted:#626a77;--text-on-light:#202124;--text-on-light-2:#46515d;--risk-heavy-bg:#fee2e2;--risk-heavy-ink:#a51d29;background:#fff;color:#202124;font-family:Arial,Helvetica,sans-serif;box-shadow:0 18px 36px -12px #27334824;}
+:is(#report-section,#report-modal)[data-report-motion]{--report-field:#f2f3f6;--text-primary:#202124;--text-secondary:#46515d;--text-muted:#626a77;--text-on-light:#202124;--text-on-light-2:#46515d;--risk-heavy-bg:#fee2e2;--risk-heavy-ink:#a51d29;background:#fff;color:#202124;--font-body:var(--font-report);--font-display:var(--font-report);--font-mono:var(--font-report);font-family:var(--font-report);box-shadow:0 18px 36px -12px #27334824;}
 #report-section[data-report-motion]{width:min(380px,calc(100% - 28px));border-radius:20px;}
 #report-section[data-report-motion] .report-section-inner{padding:24px;}
 #report-section[data-report-motion] .report-dialog-header{background:#fff;}

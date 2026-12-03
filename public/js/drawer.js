@@ -7,7 +7,7 @@
  * - Field slot / photo display
  * - Fire incident history
  * - AI risk breakdown & expandable factor bars
- * - 5-tab preparedness plan & evacuation notes
+ * - Recommended precautions and emergency evacuation instructions
  * - One-tap emergency contacts
  * ─────────────────────────────────────────────────────────────────────────────
  */
@@ -17,7 +17,7 @@ import { escapeHtml } from './utils.js';
 import { fetchHazardDetail } from './api.js';
 import { riskCardsMarkup, initRiskCards } from './risk-cards.js';
 import { assessmentText, isPreparedAssessment } from './assessment-copy.js';
-import { initPlanNavigation } from './plan-navigation.js';
+import { guidanceSectionsMarkup, contactSectionsMarkup } from './drawer-sections.js';
 import { photoCaptionMarkup, photoPreviewUrl } from './hazard-photo-credits.js';
 import { expandPhotoButton, openPhotoViewer } from './photo-viewer.js';
 
@@ -28,7 +28,6 @@ let _activeTimerInterval = null;
 let _currentHazardId=null, _requestVersion=0, _cleanupCards=()=>{}, _assessmentKey="";
 let _currentData = null;
 let _refreshVersion = 0;
-let _cleanupPlanNavigation = () => {};
 const resultKey=data=>`${data.hazard.status}:${data.hazard.verification_status}:${data.hazard.ai_status}:${data.assessment?.id||""}:${data.hazard.ai_error||""}`;
 
 /**
@@ -69,9 +68,7 @@ export function initDrawer() {
         if (!_currentData || !isDrawerOpen()) return;
         const scroll = _contentEl.scrollTop;
         const index = Number(_contentEl.querySelector('.factor-carousel')?.dataset.index || 0);
-        const tab = _contentEl.querySelector('.plan-tab.is-active')?.dataset.tabTarget;
         renderHazardContent(_currentData, index);
-        if (tab) _contentEl.querySelector(`[data-tab-target="${tab}"]`)?.click();
         _contentEl.scrollTop = scroll;
     });
 }
@@ -82,7 +79,7 @@ export function isDrawerOpen() {
 
 export function closeDrawer() {
     if (!_drawerEl) return;
-    _requestVersion++;_currentHazardId=null;_currentData=null;_cleanupCards();_cleanupPlanNavigation();
+    _requestVersion++;_currentHazardId=null;_currentData=null;_cleanupCards();
     _drawerEl.classList.remove('is-open');
     document.body.classList.remove('drawer-open');
     if (_activeTimerInterval) {
@@ -103,7 +100,7 @@ export async function openDrawer(hazardId) {
         _activeTimerInterval = null;
     }
 
-    const version=++_requestVersion;_currentHazardId=hazardId;_currentData=null;_cleanupCards();_cleanupPlanNavigation();
+    const version=++_requestVersion;_currentHazardId=hazardId;_currentData=null;_cleanupCards();
     // Show loading state
     _contentEl.innerHTML = `
         <div style="padding: var(--space-8); text-align: center; color: var(--text-muted);">
@@ -142,7 +139,9 @@ export async function openDrawer(hazardId) {
  * renderHazardContent({ hazard, assessment, plan, history, contacts })
  */
 function renderHazardContent({ hazard, assessment, plan, history, contacts },cardIndex=0) {
-    _cleanupPlanNavigation();
+    const openSections = _currentData?.hazard.id === hazard.id
+        ? [..._contentEl.querySelectorAll('details[data-drawer-section][open]')].map(section => section.dataset.drawerSection) : [];
+
     _currentData = { hazard, assessment, plan, history, contacts };
     _cleanupCards();
     _assessmentKey=resultKey({hazard,assessment});
@@ -153,7 +152,6 @@ function renderHazardContent({ hazard, assessment, plan, history, contacts },car
 
     const isLive = hazard.status === 'active';
     const wasLive = Boolean(hazard.active_started_at) || isLive;
-    const isDemo = hazard.is_demo === 1 || assessment?.engine === 'mock';
     const prepared = isPreparedAssessment(assessment);
     const confidenceLabel = {high:S.drawer.confidenceHigh,medium:S.drawer.confidenceMed,low:S.drawer.confidenceLow}[assessment?.confidence_level] || assessment?.confidence_level || '';
     const display = text => assessmentText(text, prepared);
@@ -187,29 +185,6 @@ function renderHazardContent({ hazard, assessment, plan, history, contacts },car
 
     const factorsHtml=displayFactors?riskCardsMarkup(displayFactors):'';
 
-    // Preparedness tabs
-    const beforeSteps = plan?.before_steps || plan?.before || [];
-    const duringSteps = plan?.during_steps || plan?.during || [];
-    const afterSteps = plan?.after_steps || plan?.after || [];
-    const evacTips = plan?.evacuation_tips || [];
-    const prohibited = plan?.prohibited_actions || [];
-
-    const renderSteps = (steps, isProhibited = false) => {
-        if (!steps || steps.length === 0) {
-            return `<div style="font-size:var(--text-sm);color:var(--text-muted);padding:8px 0;">${S.drawer.noSteps}</div>`;
-        }
-        return `
-            <div class="plan-steps">
-                ${steps.map((step, idx) => `
-                    <div class="plan-step">
-                        <span class="plan-step-num">${isProhibited ? '✕' : (idx + 1).toString().padStart(2, '0')}</span>
-                        <span>${escapeHtml(display(step))}</span>
-                    </div>
-                `).join('')}
-            </div>
-        `;
-    };
-
     // Fire history
     let historyHtml = '';
     if (history && history.length > 0) {
@@ -228,41 +203,6 @@ function renderHazardContent({ hazard, assessment, plan, history, contacts },car
         historyHtml = `<div style="font-size:var(--text-sm);color:var(--text-muted);">${S.drawer.noHistory}</div>`;
     }
 
-    // Emergency Contacts
-    let contactsHtml = '';
-    if (contacts && contacts.length > 0) {
-        contactsHtml = `
-            <div class="contacts-grid">
-                ${contacts.map(c => {
-            const name = c.name || c.facility_name || 'Unnamed contact';
-            const phone = String(c.phone || c.phone_display || '');
-            const ctype = String(c.contact_type || c.agency_type || '').toLowerCase();
-
-            const is911 = phone === '911' || ctype === 'national';
-            const isPlaceholder = !phone || phone.includes('REPLACE-ME') || phone.startsWith('09XX') || Boolean(c.is_placeholder);
-            const isMock = isPlaceholder && /^\+?\d{7,15}$/.test(phone.replace(/[()\s-]/g, ''));
-            const callHref = isPlaceholder ? '#' : `tel:${phone.replace(/[^0-9+]/g, '')}`;
-            const warnAttr = isPlaceholder ? `title="${escapeHtml(isMock ? S.flow.sampleNote : S.drawer.placeholderWarn)}"` : '';
-            const extraClass = is911 ? 'contact-item-911' : '';
-            const btnClass = isPlaceholder ? 'contact-call-btn is-placeholder' : 'contact-call-btn';
-
-            return `
-                        <div class="contact-item ${extraClass}">
-                            <div class="contact-info">
-                                <div class="contact-name">${escapeHtml(name)}</div>
-                                <div class="contact-type">${escapeHtml(c.jurisdiction || ctype || '')}</div>
-                                <div class="contact-phone">${escapeHtml(phone || 'Not configured')}</div>
-                            </div>
-                            ${isPlaceholder
-                                ? `<span class="${btnClass}" ${warnAttr} aria-disabled="true">${isMock ? S.flow.sampleContact : S.drawer.unconfigured}</span>`
-                                : `<a href="${callHref}" class="${btnClass}">${S.drawer.call}</a>`}
-                        </div>
-                    `;
-        }).join('')}
-            </div>
-        `;
-    }
-
     const verification = S.drawer.verification?.[hazard.verification_status];
     _contentEl.innerHTML = `
         <!-- HEADER -->
@@ -273,7 +213,6 @@ ${!assessment?.assessed_level&&hazard.reported_level?`<span class="badge badge-d
                 <span class="badge badge-${hazard.status}">${hazard.status === 'active' ? S.map.filterLive : S.statuses[hazard.status] || hazard.status}</span>
 
                 ${verification ? `<span class="badge badge-${hazard.verification_status === 'verified' ? 'verified' : 'demo'}">${escapeHtml(verification)}</span>` : ''}
-                ${isDemo ? '<span class="badge badge-demo">DEMO DATA</span>' : ''}
             </div>
             <h2 class="drawer-title">${escapeHtml(hazard.title)}</h2>
             <div class="drawer-ref">Ref: ${escapeHtml(hazard.ref_code)}</div>
@@ -336,7 +275,7 @@ ${!assessment?.assessed_level&&hazard.reported_level?`<span class="badge badge-d
         ${assessment ? `
             <div class="risk-overview">
                 <div class="risk-overall-value ${assessment.overall_score===null?'is-range':''}">${assessment.overall_score===null?`${assessment.score_range.min}–${assessment.score_range.max}`:assessment.overall_score}<small>/100</small></div>
-                <div class="risk-overview-meta"><strong>${assessment.assessed_level?`${S.map[assessment.assessed_level] || assessment.assessed_level} ${S.drawer.risk}`:S.drawer.moreEvidence}</strong><span>${escapeHtml(confidenceLabel)}</span><span>${prepared ? S.drawer.preSeeded : S.drawer.gemini}</span></div>
+                <div class="risk-overview-meta"><strong>${assessment.assessed_level?`${S.map[assessment.assessed_level] || assessment.assessed_level} ${S.drawer.risk}`:S.drawer.moreEvidence}</strong><span>${escapeHtml(confidenceLabel)}</span></div>
             </div>
             ${factorsHtml}
             <p class="risk-summary">${escapeHtml(display(assessment.reasoning_summary))}</p>
@@ -345,49 +284,7 @@ ${!assessment?.assessed_level&&hazard.reported_level?`<span class="badge badge-d
         ` : `<div class="assessment-empty"><strong>${isLive?S.drawer.liveReported:hazard.ai_status==='unavailable'?S.drawer.unavailable:S.drawer.assessing}</strong><p>${isLive?S.drawer.liveHelp:hazard.ai_status==='unavailable'?S.drawer.retryHelp:S.drawer.assessingHelp}</p></div>`}
         </section>
 
-        <!-- PREPAREDNESS PLAN -->
-        ${plan ? `<div class="drawer-section plan-section">
-            <div class="plan-header">
-                <span class="plan-title">${S.drawer.preparedness}</span>
-                <span class="plan-source">${prepared ? S.drawer.guidance : S.drawer.geminiGuidance}</span>
-            </div>
-            <div class="plan-tabs-shell"><button type="button" class="plan-scroll-arrow plan-scroll-left" data-plan-scroll="-1" aria-label="${S.drawer.scrollPlanLeft}">‹</button><div class="plan-tabs" role="tablist">
-                <button class="plan-tab is-active" data-tab-target="before">${S.drawer.tabBefore}</button>
-                <button class="plan-tab" data-tab-target="during">${S.drawer.tabDuring}</button>
-                <button class="plan-tab" data-tab-target="after">${S.drawer.tabAfter}</button>
-                <button class="plan-tab" data-tab-target="evac">${S.drawer.tabEvacuation}</button>
-                <button class="plan-tab" data-tab-target="prohibited">${S.drawer.tabProhibited}</button>
-            </div></div>
-            <div class="plan-content is-active" data-tab="before">
-                ${renderSteps(beforeSteps)}
-            </div>
-            <div class="plan-content" data-tab="during">
-                ${renderSteps(duringSteps)}
-            </div>
-            <div class="plan-content" data-tab="after">
-                ${renderSteps(afterSteps)}
-            </div>
-            <div class="plan-content" data-tab="evac">
-                ${renderSteps(evacTips)}
-            </div>
-            <div class="plan-content" data-tab="prohibited">
-                ${renderSteps(prohibited, true)}
-            </div>
-            ${!prepared && plan?.local_context_notes ? `
-                <div class="plan-note">
-                    <div class="plan-local-note">
-                        <strong>${S.drawer.context}:</strong> ${escapeHtml(plan.local_context_notes)}
-                    </div>
-                </div>
-            ` : ''}
-            ${hazard.evacuation_center_name ? `
-                <div class="plan-note">
-                    <div class="plan-local-note" style="background:rgba(217,119,6,0.08);border-color:rgba(217,119,6,0.3);">
-                        <strong>${S.drawer.evacuationSite}:</strong> ${escapeHtml(hazard.evacuation_center_name)}
-                    </div>
-                </div>
-            ` : ''}
-        </div>` : ''}
+        ${guidanceSectionsMarkup(plan, { isLive, evacuationSite: hazard.evacuation_center_name, formatText: display })}
 
         <!-- FIRE HISTORY -->
         <div class="drawer-section">
@@ -395,12 +292,12 @@ ${!assessment?.assessed_level&&hazard.reported_level?`<span class="badge badge-d
             ${historyHtml}
         </div>
 
-        <!-- EMERGENCY CONTACTS -->
-        <div class="drawer-section">
-            <div class="drawer-section-label">${S.drawer.contactsTitle}</div>
-            ${contactsHtml}
-        </div>
+        ${contactSectionsMarkup(contacts)}
     `;
+    for (const key of openSections) {
+        const section = _contentEl.querySelector(`details[data-drawer-section="${key}"]`);
+        if (section) section.open = true;
+    }
 
     const photo = _contentEl.querySelector('.hazard-photo');
     const expand = _contentEl.querySelector('.hazard-photo-expand');
@@ -416,25 +313,6 @@ ${!assessment?.assessed_level&&hazard.reported_level?`<span class="badge badge-d
     _contentEl.querySelectorAll('.is-placeholder').forEach(link => { link.setAttribute('aria-disabled', 'true'); link.addEventListener('click', e => e.preventDefault()); });
     _contentEl.querySelector('.drawer-header').after(_contentEl.querySelector('.risk-panel'));
     if(displayFactors)_cleanupCards=initRiskCards(_contentEl,displayFactors,cardIndex);
-
-    // Bind tab clicks
-    const planTabs = _contentEl.querySelector('.plan-tabs');
-    if (planTabs) {
-        planTabs.insertAdjacentHTML('afterend', `<button type="button" class="plan-scroll-arrow plan-scroll-right" data-plan-scroll="1" aria-label="${S.drawer.scrollPlanRight}">›</button>`);
-        _cleanupPlanNavigation = initPlanNavigation(_contentEl);
-    }
-    const tabs = _contentEl.querySelectorAll('.plan-tab');
-    const tabPanels = _contentEl.querySelectorAll('.plan-content');
-    tabs.forEach(tab => {
-        tab.addEventListener('click', () => {
-            const target = tab.getAttribute('data-tab-target');
-            tabs.forEach(t => t.classList.remove('is-active'));
-            tabPanels.forEach(p => p.classList.remove('is-active'));
-            tab.classList.add('is-active');
-            const panel = _contentEl.querySelector(`.plan-content[data-tab="${target}"]`);
-            if (panel) panel.classList.add('is-active');
-        });
-    });
 
     // If active fire, refresh timer every minute
     if (isLive && hazard.active_started_at) {

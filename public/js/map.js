@@ -1,7 +1,8 @@
+import { MapUI } from './map-engine.js';
 /**
  * public/js/map.js
  * ─────────────────────────────────────────────────────────────────────────────
- * EmbeReady — Leaflet Map Module
+ * EmbeReady — MapLibre Map Module
  * Controls main interactive map, hazard markers, live pulses,
  * filtering on the map layer, and report mini-map.
  * ─────────────────────────────────────────────────────────────────────────────
@@ -12,6 +13,7 @@ import S, { getLanguage } from '../strings.js';
 
 const BATANGAS_CENTER = [13.7565, 121.0583];
 const DEFAULT_ZOOM = 14;
+const MAX_MAP_ZOOM = 22;
 
 let _map = null;
 let _markerGroup = null;
@@ -21,43 +23,22 @@ let _miniMap = null;
 let _miniPin = null;
 const _hazardMarkers=new Map();
 
-// ── Tile layer factory ────────────────────────────────────────────────────────
-/**
- * buildTileLayer()
- * Returns an OpenStreetMap tile layer with retina/HiDPI support.
- * detectRetina:true tells Leaflet to request tiles at zoom+1 and scale them
- * down by 2×, producing pixel-perfect sharpness on HiDPI/Retina screens.
- * 100% free, no API key required, ever.
- */
-function buildTileLayer() {
-    return L.tileLayer(
-        'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-        {
-            maxZoom: 19,
-            minZoom: 3,
-            tileSize: 256,
-            detectRetina: true,
-            updateWhenZooming: false,
-            updateWhenIdle: true,
-            attribution:
-                '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> contributors'
-        }
-    );
-}
-
 /**
  * initMap(containerId, onSelectHazard)
- * Initializes main Leaflet map.
+ * Initializes main MapLibre map.
  */
 export function initMap(containerId = 'map', onSelectHazard = null) {
     if (_map) return _map;
 
     _onSelectHazard = onSelectHazard;
 
-    _map = L.map(containerId, {
+    _map = MapUI.map(containerId, {
         center: BATANGAS_CENTER,
         zoom: DEFAULT_ZOOM,
+        maxZoom: MAX_MAP_ZOOM,
+        minZoom: 3,
         zoomControl: false,
+        zoomAnimation: false,
         attributionControl: true,
         preferCanvas: true,
         zoomSnap: 0.25,
@@ -67,7 +48,7 @@ export function initMap(containerId = 'map', onSelectHazard = null) {
     });
 
     // Keep zoom controls above the legend, with the current level below them.
-    const zoomControl = L.control.zoom({ position: 'bottomleft' }).addTo(_map);
+    const zoomControl = MapUI.control.zoom({ position: 'bottomleft' }).addTo(_map);
     zoomControl.getContainer().classList.add('map-zoom-control');
     const zoomLevel = document.createElement('output');
     zoomLevel.className = 'map-zoom-level';
@@ -87,11 +68,10 @@ export function initMap(containerId = 'map', onSelectHazard = null) {
     zoomControl.getContainer().append(zoomLevel);
     _map.on('zoomend', updateZoomLevel);
 
-    buildTileLayer().addTo(_map);
 
-    _markerGroup = L.layerGroup().addTo(_map);
+    _markerGroup = MapUI.layerGroup().addTo(_map);
 
-    // Auto-resize observer so Leaflet instantly adapts when container becomes visible or resizes
+    // Auto-resize observer so MapLibre instantly adapts when container becomes visible or resizes
     if (window.ResizeObserver) {
         const container = document.getElementById(containerId);
         if (container) {
@@ -128,14 +108,14 @@ function createHazardMarker(hazard) {
         </div>
     `;
 
-    const icon = L.divIcon({
+    const icon = MapUI.icon({
         className: 'er-marker-wrapper',
         html,
         iconSize: [28, 28],
         iconAnchor: [14, 14]
     });
 
-    const marker = L.marker([hazard.lat, hazard.lng], { icon, title: hazard.title, alt: hazard.title, riseOnHover: true, riseOffset: 500 });
+    const marker = MapUI.marker([hazard.lat, hazard.lng], { icon, title: hazard.title, alt: hazard.title, riseOnHover: true, riseOffset: 500 });
 
     // Custom tooltip
     const previousFire = hazard.active_started_at && S.statuses[hazard.status];
@@ -208,7 +188,7 @@ export function highlightLocation(lat, lng, label = '') {
         _searchMarker = null;
     }
 
-    const icon = L.divIcon({
+    const icon = MapUI.icon({
         className: 'search-location-pin',
         html: `
             <div style="position:relative; width:24px; height:24px;">
@@ -220,10 +200,10 @@ export function highlightLocation(lat, lng, label = '') {
         iconAnchor: [12, 12]
     });
 
-    _searchMarker = L.marker([lat, lng], { icon }).addTo(_map);
+    _searchMarker = MapUI.marker([lat, lng], { icon }).addTo(_map);
 
     if (label) {
-        _searchMarker.bindTooltip(label, {
+        _searchMarker.bindTooltip(escapeHtml(label), {
             permanent: true,
             direction: 'top',
             offset: [0, -14],
@@ -248,7 +228,7 @@ export function clearSearchMarker() {
 
 /**
  * getMapInstance()
- * Returns the initialized Leaflet map instance for use by other modules.
+ * Returns the initialized MapLibre map instance for use by other modules.
  */
 export function getMapInstance() {
     return _map;
@@ -290,17 +270,19 @@ export function initReportMiniMap(containerId = 'report-minimap', onLocationChan
     }
 
 
-    _miniMap = L.map(containerId, {
+    _miniMap = MapUI.map(containerId, {
         center: BATANGAS_CENTER,
         zoom: 14,
+        maxZoom: MAX_MAP_ZOOM,
+        minZoom: 3,
         zoomControl: false,
+        zoomAnimation: false,
         attributionControl: true,
         scrollWheelZoom: false  // prevents trapping mouse wheel when scrolling the form
     });
 
-    buildTileLayer().addTo(_miniMap);
 
-    const zoomControl = L.control.zoom({
+    const zoomControl = MapUI.control.zoom({
         position: 'topright',
         zoomInTitle: S.flow.zoomIn,
         zoomOutTitle: S.flow.zoomOut
@@ -308,7 +290,7 @@ export function initReportMiniMap(containerId = 'report-minimap', onLocationChan
     const zoomButtons = zoomControl.getContainer();
     zoomButtons.classList.add('report-map-zoom');
 
-    const pinIcon = L.divIcon({
+    const pinIcon = MapUI.icon({
         className: 'report-pin-marker',
         html: `
             <div style="width:30px; height:30px; border-radius:50%; background:#DC2626; border:3px solid #fff; box-shadow:0 3px 10px rgba(0,0,0,0.5); display:flex; align-items:center; justify-content:center; color:#fff; font-size:14px; font-weight:bold;">
@@ -319,7 +301,7 @@ export function initReportMiniMap(containerId = 'report-minimap', onLocationChan
         iconAnchor: [15, 15]
     });
 
-    _miniPin = L.marker(BATANGAS_CENTER, {
+    _miniPin = MapUI.marker(BATANGAS_CENTER, {
         draggable: true,
         icon: pinIcon
     });
@@ -352,7 +334,7 @@ export function initReportMiniMap(containerId = 'report-minimap', onLocationChan
 
     return {
         setZoomLabels: (zoomIn, zoomOut) => {
-            for (const [selector, label] of [['.leaflet-control-zoom-in', zoomIn], ['.leaflet-control-zoom-out', zoomOut]]) {
+            for (const [selector, label] of [['.er-zoom-in', zoomIn], ['.er-zoom-out', zoomOut]]) {
                 const button = zoomButtons.querySelector(selector);
                 button.title = label;
                 button.setAttribute('aria-label', label);

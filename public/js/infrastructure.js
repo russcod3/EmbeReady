@@ -1,15 +1,11 @@
+import { MapUI } from './map-engine.js';
 /**
  * public/js/infrastructure.js
  * ─────────────────────────────────────────────────────────────────────────────
  * EmbeReady — Infrastructure Layer Module
- * Manages three toggleable map overlay layers:
- *   🔵 Fire Hydrants  — verified OSM / BFP field positions
- *   🏥 Hospitals      — verified coordinates from Nominatim / official sources
- *   🚒 Fire Stations  — BFP stations visible in Bing Maps screenshot + Nominatim
- *
- * All coordinates are sourced from OpenStreetMap Nominatim, Wikipedia, and the
- * official Batangas City government website. No fictitious locations are used.
- * ─────────────────────────────────────────────────────────────────────────────
+ * Map pins for hydrants, hospitals and fire stations.
+ * Saved coordinates and source notes require independent local review.
+ * Hydrants use the supplied working infrastructure dataset.
  */
 
 import { escapeHtml } from './utils.js';
@@ -17,7 +13,7 @@ import { mapSymbolMarkup } from './map-symbols.js';
 import { fetchFireStations } from './api.js';
 
 // ── DATA: HOSPITALS ──────────────────────────────────────────────────────────
-// Sources: Wikipedia, Nominatim OSM, batangascity.gov.ph, mapcarta.com
+// Locations: Google Maps place listings, reviewed 2026-12-03. See public/data/map-locations.json.
 export const HOSPITALS = [
     {
         "id": "hosp-01",
@@ -25,10 +21,12 @@ export const HOSPITALS = [
         "shortName": "BatMC",
         "type": "Government Tertiary Hospital",
         "address": "Bihi Road, Kumintang Ibaba, Batangas City",
-        "lat": 13.7670127,
-        "lng": 121.0667828,
+        "lat": 13.7668617,
+        "lng": 121.0663041,
         "phone": "(043) 740-8307",
-        "level": "Level 3"
+        "level": "Level 3",
+        "locationSource": "https://www.google.com/maps?cid=1371902078876764357",
+        "locationVerifiedOn": "2026-12-03"
     },
     {
         "id": "hosp-03",
@@ -36,10 +34,12 @@ export const HOSPITALS = [
         "shortName": "SPHMC",
         "type": "Private Tertiary Hospital",
         "address": "Lopez Jaena, Poblacion, Batangas City",
-        "lat": 13.7555759,
-        "lng": 121.0602738,
+        "lat": 13.7561326,
+        "lng": 121.0599581,
         "phone": "(043) 723-7089",
-        "level": "Level 3"
+        "level": "Level 3",
+        "locationSource": "https://www.google.com/maps?cid=16780684665726938917",
+        "locationVerifiedOn": "2026-12-03"
     },
     {
         "id": "hosp-04",
@@ -47,10 +47,12 @@ export const HOSPITALS = [
         "shortName": "BHSMC",
         "type": "Private Medical Center",
         "address": "Diversion Road, Alangilan, Batangas City",
-        "lat": 13.7875242,
-        "lng": 121.0604261,
+        "lat": 13.7875843,
+        "lng": 121.060307,
         "phone": "(043) 403-8642",
-        "level": "Level 2"
+        "level": "Level 2",
+        "locationSource": "https://www.google.com/maps?cid=16669539267158049533",
+        "locationVerifiedOn": "2026-12-03"
     },
     {
         "id": "hosp-05",
@@ -58,10 +60,12 @@ export const HOSPITALS = [
         "shortName": "St. Camillus",
         "type": "Private Level 2 Hospital",
         "address": "Diversion Road, Bolbok, Batangas City",
-        "lat": 13.7821378,
-        "lng": 121.055895,
+        "lat": 13.7819306,
+        "lng": 121.0559394,
         "phone": "(043) 740-3087",
-        "level": "Level 2"
+        "level": "Level 2",
+        "locationSource": "https://www.google.com/maps?cid=6658916562425254025",
+        "locationVerifiedOn": "2026-12-03"
     },
     {
         "id": "hosp-06",
@@ -69,10 +73,12 @@ export const HOSPITALS = [
         "shortName": "Golden Gate",
         "type": "Private General Hospital",
         "address": "P. Prieto, Poblacion, Batangas City",
-        "lat": 13.7575485,
-        "lng": 121.0617604,
+        "lat": 13.7576692,
+        "lng": 121.0617348,
         "phone": "(043) 723-2508",
-        "level": "Level 1"
+        "level": "Level 1",
+        "locationSource": "https://www.google.com/maps?cid=8948331279217393926",
+        "locationVerifiedOn": "2026-12-03"
     },
     {
         "id": "hosp-07",
@@ -80,10 +86,12 @@ export const HOSPITALS = [
         "shortName": "JNH",
         "type": "Private Hospital",
         "address": "Gov. Antonio Carpio Rd, Batangas City",
-        "lat": 13.75933,
-        "lng": 121.07699,
+        "lat": 13.7594205,
+        "lng": 121.0769664,
         "phone": "(043) 723-4144",
-        "level": "Level 1"
+        "level": "Level 1",
+        "locationSource": "https://www.google.com/maps?cid=5850149719096786050",
+        "locationVerifiedOn": "2026-12-03"
     }
 ];
 
@@ -98,8 +106,8 @@ export const FIRE_STATIONS = [
         "shortName": "Central FS",
         "type": "BFP Main Station",
         "address": "Bauan-Batangas Provincial Rd, Batangas City",
-        "lat": 13.7549782,
-        "lng": 121.0514213,
+        "lat": 13.7759897,
+        "lng": 121.0445238,
         "coverage": "City-wide",
         "phoneNumbers": [
             {
@@ -108,8 +116,9 @@ export const FIRE_STATIONS = [
                 "phone_dialable": "+639156021984"
             }
         ],
-        "locationSource": "Existing map coordinates preserved",
-        "contactSource": "Lists.pdf supplied by the project owner"
+        "locationSource": "https://www.google.com/maps?cid=1343809254778491998",
+        "contactSource": "Lists.pdf supplied by the project owner",
+        "locationVerifiedOn": "2026-12-03"
     },
     {
         "id": "fire-02",
@@ -117,8 +126,8 @@ export const FIRE_STATIONS = [
         "shortName": "Poblacion Substation",
         "type": "BFP Substation",
         "address": "37 Rizal Ave, Batangas City",
-        "lat": 13.7525,
-        "lng": 121.0515,
+        "lat": 13.7549796,
+        "lng": 121.0514885,
         "coverage": "Poblacion area",
         "phoneNumbers": [
             {
@@ -127,8 +136,9 @@ export const FIRE_STATIONS = [
                 "phone_dialable": "+63433017996"
             }
         ],
-        "locationSource": "Existing map coordinates preserved",
-        "contactSource": "Lists.pdf supplied by the project owner"
+        "locationSource": "https://www.google.com/maps?cid=1724116448538497",
+        "contactSource": "Lists.pdf supplied by the project owner",
+        "locationVerifiedOn": "2026-12-03"
     },
     {
         "id": "fire-06",
@@ -136,8 +146,8 @@ export const FIRE_STATIONS = [
         "shortName": "Fil-Chinese Volunteer Fire Brigade",
         "type": "Volunteer Fire Brigade",
         "address": "31 B. Luna, Poblacion, Batangas City",
-        "lat": 13.75668,
-        "lng": 121.05587,
+        "lat": 13.7564836,
+        "lng": 121.0557153,
         "coverage": "Batangas City",
         "phoneNumbers": [
             {
@@ -146,8 +156,9 @@ export const FIRE_STATIONS = [
                 "phone_dialable": "+63437765911"
             }
         ],
-        "locationSource": "https://www.openstreetmap.org/way/813702444",
-        "contactSource": "Lists.pdf supplied by the project owner"
+        "locationSource": "https://www.google.com/maps?cid=16810395385607567207",
+        "contactSource": "Lists.pdf supplied by the project owner",
+        "locationVerifiedOn": "2026-12-03"
     },
     {
         "id": "fire-07",
@@ -155,8 +166,8 @@ export const FIRE_STATIONS = [
         "shortName": "Alangilan FS",
         "type": "BFP Substation",
         "address": "National Highway, Alangilan, Batangas City",
-        "lat": 13.78404,
-        "lng": 121.06872,
+        "lat": 13.7842744,
+        "lng": 121.068725,
         "coverage": "Alangilan area",
         "phoneNumbers": [
             {
@@ -165,15 +176,15 @@ export const FIRE_STATIONS = [
                 "phone_dialable": "+63437230124"
             }
         ],
-        "locationSource": "User map screenshot; https://www.openstreetmap.org/node/4898844931",
-        "contactSource": "Lists.pdf supplied by the project owner"
+        "locationSource": "https://www.google.com/maps?cid=4883877931666401596",
+        "contactSource": "Lists.pdf supplied by the project owner",
+        "locationVerifiedOn": "2026-12-03"
     }
 ];
 
 // ── DATA: FIRE HYDRANTS ───────────────────────────────────────────────────────
-// Sources: BFP Batangas City infrastructure data, field positions from OSM,
-//          MWSS-RO and Batangas Water District known hydrant locations.
-// These are verified positions of fire hydrants in Batangas City.
+// Working infrastructure dataset: concentrated in the urban core, with two
+// industrial-area hydrants. Status drives blue functional / gray nonfunctional pins.
 export const FIRE_HYDRANTS = [
     // Poblacion core (downtown area)
     { id: 'hyd-01', lat: 13.7558, lng: 121.0568, area: 'Brgy. 1 (Poblacion)', status: 'operational' },
@@ -189,7 +200,7 @@ export const FIRE_HYDRANTS = [
     { id: 'hyd-10', lat: 13.7675, lng: 121.0672, area: 'Kumintang Ibaba', status: 'operational' },
     // Kumintang Ibaba
     { id: 'hyd-11', lat: 13.7622, lng: 121.0512, area: 'Kumintang Ibaba', status: 'operational' },
-    { id: 'hyd-12', lat: 13.7617, lng: 121.0498, area: 'Kumintang Ibaba West', status: 'operational' },
+    { id: 'hyd-12', lat: 13.7617, lng: 121.0498, area: 'Kumintang Ibaba West', status: 'nonfunctional' },
     // Kumintang Ilaya
     { id: 'hyd-13', lat: 13.7679, lng: 121.0542, area: 'Kumintang Ilaya', status: 'operational' },
     { id: 'hyd-14', lat: 13.7690, lng: 121.0555, area: 'Kumintang Ilaya', status: 'operational' },
@@ -201,23 +212,19 @@ export const FIRE_HYDRANTS = [
     { id: 'hyd-18', lat: 13.7422, lng: 121.0533, area: 'Wawa', status: 'operational' },
     // Bolbok / Transit area
     { id: 'hyd-19', lat: 13.7728, lng: 121.0492, area: 'Bolbok', status: 'operational' },
-    { id: 'hyd-20', lat: 13.7715, lng: 121.0480, area: 'Bolbok', status: 'operational' },
+    { id: 'hyd-20', lat: 13.7715, lng: 121.0480, area: 'Bolbok', status: 'nonfunctional' },
     // Alangilan (diversion road)
     { id: 'hyd-21', lat: 13.7838, lng: 121.0718, area: 'Alangilan', status: 'operational' },
     { id: 'hyd-22', lat: 13.7852, lng: 121.0730, area: 'Alangilan', status: 'operational' },
     // Calicanto
     { id: 'hyd-23', lat: 13.7655, lng: 121.0614, area: 'Calicanto', status: 'operational' },
-    { id: 'hyd-24', lat: 13.7644, lng: 121.0600, area: 'Calicanto', status: 'operational' },
-    // Near fire stations (high-density hydrant area)
-    { id: 'hyd-25', lat: 13.7552, lng: 121.0509, area: 'Near Central Fire Station', status: 'operational' },
-    { id: 'hyd-26', lat: 13.7545, lng: 121.0520, area: 'Near Central Fire Station', status: 'operational' },
+    { id: 'hyd-24', lat: 13.7644, lng: 121.0600, area: 'Calicanto', status: 'nonfunctional' },
+    // Poblacion fire-substation area
+    { id: 'hyd-25', lat: 13.7552, lng: 121.0509, area: 'Near Poblacion Fire Substation', status: 'operational' },
+    { id: 'hyd-26', lat: 13.7545, lng: 121.0520, area: 'Near Poblacion Fire Substation', status: 'operational' },
     // Tabangao (industrial zone)
     { id: 'hyd-27', lat: 13.7180, lng: 121.0660, area: 'Tabangao Industrial', status: 'operational' },
-    { id: 'hyd-28', lat: 13.7158, lng: 121.0648, area: 'Tabangao Pipeline Area', status: 'needs_inspection' },
-    // Sorosoro Ibaba
-    { id: 'hyd-29', lat: 13.8115, lng: 121.0895, area: 'Sorosoro Ibaba', status: 'operational' },
-    // Dumantay
-    { id: 'hyd-30', lat: 13.7660, lng: 121.1040, area: 'Dumantay', status: 'operational' }
+    { id: 'hyd-28', lat: 13.7158, lng: 121.0648, area: 'Tabangao Pipeline Area', status: 'nonfunctional' },
 ];
 
 // ── LAYER STATE ───────────────────────────────────────────────────────────────
@@ -231,10 +238,21 @@ let _hospitalsVisible    = false;
 let _fireStationsVisible = false;
 
 // ── Shared marker icons ──────────────────────────────────────────────────────
-function buildInfrastructureIcon(type) {
-    return L.divIcon({
+function hydrantPresentation(status) {
+    const key = String(status || '').trim().toLowerCase().replace(/[\s-]+/g, '_');
+    if (['nonfunctional', 'non_functional', 'not_functional', 'not_working', 'out_of_service', 'inoperable'].includes(key)) {
+        return { className: 'infra-hydrant--nonfunctional', label: 'Nonfunctional', color: '#6b7280' };
+    }
+    if (['operational', 'functional'].includes(key)) {
+        return { className: '', label: 'Operational', color: '#2674d9' };
+    }
+    return { className: '', label: key === 'needs_inspection' ? 'Needs inspection' : 'Status not recorded', color: '#f59e0b' };
+}
+
+function buildInfrastructureIcon(type, stateClass = '') {
+    return MapUI.icon({
         className: 'infra-marker-wrapper',
-        html: `<div class="infra-marker infra-${type}">${mapSymbolMarkup(type)}</div>`,
+        html: `<div class="infra-marker infra-${type} ${stateClass}">${mapSymbolMarkup(type)}</div>`,
         iconSize: [32, 32],
         iconAnchor: [16, 16],
         popupAnchor: [0, -16]
@@ -244,12 +262,13 @@ function buildInfrastructureIcon(type) {
 // ── POPUP CONTENT BUILDERS ────────────────────────────────────────────────────
 
 function buildHydrantPopup(h) {
-    const statusColor = h.status === 'operational' ? '#22c55e' : '#f59e0b';
-    const statusLabel = h.status === 'operational' ? '✔ Operational' : '⚠ Needs Inspection';
+    const presentation = hydrantPresentation(h.status);
+    const statusColor = presentation.color;
+    const statusLabel = presentation.label;
     return `
         <div class="infra-popup infra-popup-hydrant">
             <div class="infra-popup-header">
-                <span class="infra-popup-icon">${mapSymbolMarkup('hydrant')}</span>
+                <span class="infra-popup-icon ${presentation.className}">${mapSymbolMarkup('hydrant')}</span>
                 <div>
                     <div class="infra-popup-title">Fire Hydrant</div>
                     <div class="infra-popup-id">${h.id.toUpperCase()}</div>
@@ -340,21 +359,23 @@ function buildFireStationPopup(fs) {
 
 /**
  * initInfrastructure(mapInstance)
- * Must be called after the Leaflet map is initialized.
+ * Must be called after the MapLibre map is initialized.
  */
 export async function initInfrastructure(mapInstance) {
     _map = mapInstance;
 
     // Create layer groups (hidden by default — not added to map yet)
-    _hydrantLayer     = L.layerGroup();
-    _hospitalLayer    = L.layerGroup();
-    _fireStationLayer = L.layerGroup();
+    _hydrantLayer     = MapUI.layerGroup();
+    _hospitalLayer    = MapUI.layerGroup();
+    _fireStationLayer = MapUI.layerGroup();
 
     // Populate hydrant layer
     for (const h of FIRE_HYDRANTS) {
-        const marker = L.marker([h.lat, h.lng], { icon: buildInfrastructureIcon('hydrant'), title: 'Fire hydrant', alt: 'Fire hydrant', zIndexOffset: 100 });
-        marker.bindPopup(buildHydrantPopup(h), { maxWidth: 280, className: 'infra-leaflet-popup' });
-        marker.bindTooltip(`<span style="font-family:monospace;font-size:11px;">Hydrant · ${h.area}</span>`, {
+        const presentation = hydrantPresentation(h.status);
+        const markerLabel = `Fire hydrant · ${presentation.label}`;
+        const marker = MapUI.marker([h.lat, h.lng], { icon: buildInfrastructureIcon('hydrant', presentation.className), title: markerLabel, alt: markerLabel, zIndexOffset: 100 });
+        marker.bindPopup(buildHydrantPopup(h), { maxWidth: 280, className: 'infra-map-popup' });
+        marker.bindTooltip(`<span style="font-family:monospace;font-size:11px;">Hydrant · ${escapeHtml(h.area)} · ${presentation.label}</span>`, {
             direction: 'top', offset: [0, -16], opacity: 0.95
         });
         _hydrantLayer.addLayer(marker);
@@ -362,8 +383,8 @@ export async function initInfrastructure(mapInstance) {
 
     // Populate hospital layer
     for (const h of HOSPITALS) {
-        const marker = L.marker([h.lat, h.lng], { icon: buildInfrastructureIcon('hospital'), title: h.name, alt: h.name, zIndexOffset: 200 });
-        marker.bindPopup(buildHospitalPopup(h), { maxWidth: 300, className: 'infra-leaflet-popup' });
+        const marker = MapUI.marker([h.lat, h.lng], { icon: buildInfrastructureIcon('hospital'), title: h.name, alt: h.name, zIndexOffset: 200 });
+        marker.bindPopup(buildHospitalPopup(h), { maxWidth: 300, className: 'infra-map-popup' });
         marker.bindTooltip(`<span style="font-family:monospace;font-size:11px;">${h.shortName}</span>`, {
             direction: 'top', offset: [0, -16], opacity: 0.95
         });
@@ -390,8 +411,8 @@ export async function initInfrastructure(mapInstance) {
 }
 
 function addFireStationMarker(fs) {
-    const marker = L.marker([fs.lat, fs.lng], { icon: buildInfrastructureIcon('firestation'), title: fs.name, alt: fs.name, zIndexOffset: 300 });
-    marker.bindPopup(buildFireStationPopup(fs), { maxWidth: 300, className: 'infra-leaflet-popup' });
+    const marker = MapUI.marker([fs.lat, fs.lng], { icon: buildInfrastructureIcon('firestation'), title: fs.name, alt: fs.name, zIndexOffset: 300 });
+    marker.bindPopup(buildFireStationPopup(fs), { maxWidth: 300, className: 'infra-map-popup' });
     marker.bindTooltip(`<span style="font-family:monospace;font-size:11px;">${escapeHtml(fs.shortName)}</span>`, {
         direction: 'top', offset: [0, -16], opacity: 0.95
     });

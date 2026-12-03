@@ -31,7 +31,7 @@
 [data-theme='dark'] :is(.risk-overview,.responder-card,.faq-content details){border-color:#354860}
 [data-theme='dark'] :is(.map-empty-state,.hazard-empty-state){background:#233d5d;color:#e1efff;border-color:#5c80aa}
 [data-theme='dark'] .filter-tip{background:#3a3424;color:#f3dfb6;border-color:#75623a}
-[data-theme='dark'] .leaflet-tile-pane{filter:invert(.9) hue-rotate(180deg) saturate(.65)}
+.maplibregl-ctrl-attrib{max-width:100%;white-space:normal;overflow-wrap:anywhere}
 [data-theme='dark'] .drawer-close{background:#18263a!important}
 @media(min-width:768px){.explore-hud{width:300px}}
 @media(max-width:767px){.welcome-header{padding:14px 16px;flex-wrap:wrap}.welcome-tools{gap:8px}.welcome-location{display:none}.welcome-header .topbar-wordmark{font-size:18px}.welcome-tools .language-switch button{padding-inline:8px}.welcome-copy h1{font-size:clamp(32px,8vw,42px)}.welcome-footer{padding-bottom:92px}.homepage-faq{right:16px;bottom:max(16px,env(safe-area-inset-bottom))}.level-switches .filter-chip{min-height:38px}.level-switches{gap:10px 8px}.explore-hud{--sheet-height:238px}}
@@ -45,13 +45,11 @@
 :root[data-theme='dark']{--link-color:#a9d0ff;--risk-low-bg:#443a21;--risk-low-ink:#f5d776;--risk-mod-bg:#4b3224;--risk-mod-ink:#ffc18a;--risk-heavy-bg:#4b2835;--risk-heavy-ink:#ffb7bf}
 [data-theme='dark'] .plan-content[data-tab='prohibited'] .plan-step{color:#ffe5e8}
 [data-theme='dark'] .contact-call-btn:hover{background:#1e456b}
-[data-theme='dark'] .live-counter{color:#ffd1ca;background:#51312f;border-color:#8b4f49}
-[data-theme='dark'] .map-header .live-counter::before{background:#51312f;border-color:#8b4f49}
-[data-theme='dark'] .map-header .live-counter:hover::before{background:#64403a}
+[data-theme='dark'] .live-counter{--live-counter-surface:#431d24;--live-counter-border:#9f3b4a;color:#fecaca}
 [data-theme='dark'] .map-legend{background:#18263af5;border-color:#354860;color:#edf2fb}
 [data-theme='dark'] :is(.factor-prev,.factor-next){background:#26374e;color:#d8e6f8;border-color:#465c79}
 [data-theme='dark'] :is(.factor-prev,.factor-next):hover{background:#354860}
-.leaflet-control-attribution a{color:#075878}
+.maplibregl-ctrl-attrib a{color:#075878}
 
 /* Navigation controls belong to the top bar; help is fixed to the viewport. */
 .nav-toggles{display:flex;align-items:center;gap:10px;flex-shrink:0}
@@ -59,8 +57,7 @@
 .welcome-header .welcome-tools{order:0;margin-left:auto;margin-right:0}
 .welcome-header .welcome-location{margin-left:auto}
 .homepage-faq{position:fixed;right:max(22px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom));z-index:850}
-.filter-hint{padding:12px;border:1px solid #d7e1ed;border-radius:10px;background:#f0f5fc;font-size:13px;line-height:1.65}
-[data-theme='dark'] .filter-hint{background:#22364e;border-color:#3d5673;color:#d2e3fa}
+#filter-hint{padding:12px;border:1px solid #0860ca;border-radius:10px;background:#0969da;color:#fff;font-size:13px;line-height:1.65}
 @media(max-width:767px){
  .welcome-header{flex-wrap:wrap;gap:8px}.welcome-header .welcome-tools{margin:0 0 0 auto;gap:8px}
  .welcome-header .welcome-tools .language-switch button{min-height:38px}

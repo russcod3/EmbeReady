@@ -31,7 +31,7 @@ test('station sync preserves coordinates and installs the reviewed PDF contacts 
     assert.equal(listFireStations(db).filter(row => /Alangilan/.test(row.name)).length, 1);
     assert.equal(listFireStations(db).some(row => /Bauan Fire|Ibaan Fire|North/.test(row.name)), false);
     assert.equal(station.type, 'Volunteer Fire Brigade');
-    assert.deepEqual([station.lat, station.lng], [13.75668, 121.05587]);
+    assert.deepEqual([station.lat, station.lng], [13.7564836, 121.0557153]);
     assert.equal(station.address, '31 B. Luna, Poblacion, Batangas City');
     assert.deepEqual(station.phoneNumbers.map(phone => phone.phone_dialable), ['+63437765911']);
     const contacts = before.filter(contact => contact.agency_type === 'Volunteer Fire Brigade');
@@ -42,19 +42,19 @@ test('station sync preserves coordinates and installs the reviewed PDF contacts 
 
 function mapScene(fetchStations) {
     const groups = [];
-    const L = {
+    const MapUI = {
         layerGroup() {
             const group = { markers: [], addLayer(marker) { this.markers.push(marker); } };
             groups.push(group);
             return group;
         },
-        divIcon(options) { return options; },
+        icon(options) { return options; },
         marker(coords, options) {
             return { coords, options, bindPopup(html) { this.popup = html; }, bindTooltip() {} };
         }
     };
     const { exports: infrastructure } = loadFrontend('public/js/infrastructure.js', ['initInfrastructure', 'FIRE_STATIONS'], {
-        L, fetchFireStations: fetchStations, mapSymbolMarkup: () => '<svg></svg>',
+        MapUI, fetchFireStations: fetchStations, mapSymbolMarkup: () => '<svg></svg>',
         escapeHtml: text => String(text ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;')
     });
     return { groups, infrastructure };
@@ -68,7 +68,7 @@ test('the map preserves station coordinates and renders the supplied PDF hotline
     const stations = scene.groups[2].markers;
     assert.equal(stations.length, 4);
     const brigade = stations.find(marker => marker.options.title.includes('Filipino Chinese'));
-    assert.deepEqual(Array.from(brigade.coords), [13.75668, 121.05587]);
+    assert.deepEqual(Array.from(brigade.coords), [13.7564836, 121.0557153]);
     assert.match(brigade.popup, /Volunteer Fire Brigade/);
     assert.match(brigade.popup, /Landline[\s\S]*tel:\+63437765911/);
     assert.match(brigade.popup, /\(043\) 776-5911/);

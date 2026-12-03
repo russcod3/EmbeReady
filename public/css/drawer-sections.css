@@ -1,0 +1,30 @@
+.drawer-accordion{margin:12px 0;padding:0;border:1px solid var(--border-subtle);border-radius:12px;background:var(--surface-raised);overflow:hidden}
+.drawer-accordion-summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:54px;padding:14px;font-size:14px;font-weight:600;line-height:1.45;color:var(--text-primary);cursor:pointer;list-style:none}
+.drawer-accordion-summary::-webkit-details-marker{display:none}
+.drawer-accordion-summary::marker{content:''}
+.drawer-accordion-summary:focus-visible{outline:3px solid #729fd6;outline-offset:-3px;border-radius:11px}
+.drawer-accordion-summary:hover{background:var(--surface-card)}
+.drawer-accordion-chevron{flex-shrink:0;transition:transform .18s ease}
+.drawer-accordion[open]>.drawer-accordion-summary .drawer-accordion-chevron{transform:rotate(180deg)}
+.drawer-accordion-body{padding:0 14px 14px}
+.drawer-accordion-body>.precaution-subheading:first-child{margin-top:2px}
+.drawer-accordion-body>.plan-local-note{margin:0 0 14px}
+.drawer-accordion-body>.plan-steps+.plan-local-note{margin-top:14px}
+.drawer-contact-groups{display:grid;gap:14px}
+.drawer-contact-card{min-width:0;padding:12px;border:1px solid var(--border-subtle);border-radius:10px;background:var(--surface-card)}
+.drawer-contact-card>h3{margin:0 0 10px;font-size:13px;font-weight:600;color:var(--text-primary)}
+.drawer-contact-card .contacts-grid{gap:0}
+.drawer-contact-card .contact-item{padding:12px 0;border:0;border-radius:0;background:none;align-items:flex-start}
+.drawer-contact-card .contact-item+.contact-item{border-top:1px solid var(--border-subtle)}
+.drawer-contact-card .contact-name{white-space:normal;overflow-wrap:anywhere;line-height:1.45}
+.drawer-contact-card .contact-type{letter-spacing:0;text-transform:none;overflow-wrap:anywhere}
+.drawer-contact-card .contact-call-btn{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:8px 10px}
+.drawer-section-empty{margin:0;padding:8px 0;color:var(--text-muted);font-size:12px}
+.drawer-hotline{margin-bottom:14px;padding:12px;background:#fff1f2;border:1px solid #fecaca;border-radius:10px}
+.drawer-hotline .contact-name,.drawer-hotline .contact-phone{color:#991b1b;white-space:normal}
+.drawer-hotline .contact-phone{font-size:24px;font-weight:700}
+.drawer-hotline .contact-call-btn{display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;background:#b91c1c;border-color:#b91c1c;color:#fff}
+.drawer-hotline .contact-call-btn:hover{background:#991b1b}
+[data-theme='dark'] .drawer-hotline{background:#3b202b;border-color:#82404d}
+[data-theme='dark'] .drawer-hotline .contact-name,[data-theme='dark'] .drawer-hotline .contact-phone{color:#fecdd3}
+@media(prefers-reduced-motion:reduce){.drawer-accordion-chevron{transition:none}}

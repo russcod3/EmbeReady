@@ -10,7 +10,7 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const statusLabels = { pending:'Needs review', verified:'Verified', fake:'Fake', example:'Example' };
 const riskLabels = { low:'Low', moderate:'Moderate', heavy:'High', live:'Live fire' };
 const dateFormat = new Intl.DateTimeFormat('en-PH', {dateStyle:'medium',timeZone:'Asia/Manila'});
-const state = { authorized:false, section:'reports', status:'all', level:'all', source:'all', query:'', page:1, pages:1, records:[], review:null, pendingDelete:null, loading:false, request:0, detailRequest:0, signature:'', view:'grid', scanning:null };
+const state = { authorized:false, section:'reports', status:'pending', level:'all', source:'all', query:'', page:1, pages:1, records:[], review:null, pendingDecision:null, saving:false, pendingDelete:null, loading:false, request:0, detailRequest:0, signature:'', view:'grid', scanning:null };
 const icons = {
     trash:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg>',
     pin:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 0 1 14 0Z"/><circle cx="12" cy="10" r="2"/></svg>'
@@ -22,7 +22,7 @@ function date(value) {
 }
 function message(id, value = '') { el(id).textContent=value; el(id).hidden=!value; }
 let toastTimer;
-function toast(value) { el('admin-toast').textContent=value; el('admin-toast').hidden=false; clearTimeout(toastTimer); toastTimer=setTimeout(()=>{el('admin-toast').hidden=true;},4500); }
+function toast(value) { el('admin-toast').textContent=value; el('admin-toast').hidden=false; clearTimeout(toastTimer); toastTimer=setTimeout(()=>{el('admin-toast').hidden=true;},7000); }
 async function request(path, method='GET', body) {
     const response = await fetch('/api/admin'+path, {method,credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(path.endsWith('/photo-scan')?110000:20000),headers:body===undefined?{}:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});
     const result = await response.json();
@@ -33,7 +33,7 @@ function showLogin(error='') {
     el('password').value=''; el('password').type='password';
     el('password-visibility').setAttribute('aria-pressed','false');
     el('password-visibility').setAttribute('aria-label','Show password');
-    state.authorized=false; state.request++; state.detailRequest++; state.review=null; state.records=[]; state.signature='';
+    state.authorized=false; state.request++; state.detailRequest++; state.review=null; state.pendingDecision=null; state.records=[]; state.signature='';
     el('workspace').hidden=true; el('workspace').classList.remove('is-active');
     el('view-landing').hidden=false; el('view-landing').classList.add('is-active');
     for(const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
@@ -53,6 +53,7 @@ function updateControls() {
     el('source-filter').hidden=reports;
     document.querySelectorAll('[data-section]').forEach(button=>{if(button.dataset.section===state.section)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');});
     document.querySelectorAll('#review-filters [data-review-filter]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.reviewFilter===state.status)));
+    document.querySelectorAll('#admin-metrics [data-review-filter]').forEach(button=>button.setAttribute('aria-pressed',String(reports&&button.dataset.reviewFilter===state.status)));
     document.querySelectorAll('[data-view]').forEach(button=>{if(button.tagName==='BUTTON')button.setAttribute('aria-pressed',String(button.dataset.view===state.view));});
     el('reports').dataset.view=state.view;
 }
@@ -70,7 +71,7 @@ function card(row) {
         ${photo?`<div class="admin-card-photo"><img src="${esc(photoPreviewUrl(photo))}" alt="Evidence for ${esc(row.title)}" loading="lazy" decoding="async"><button type="button" data-photo-id="${row.id}">View photo ↗</button></div>`:''}
         <div class="admin-card-body"><div class="admin-card-badges">${badges(row)}</div><h2>${esc(row.title)}</h2><p class="admin-card-description">${esc(row.description||'No description was provided.')}</p>
         <div class="admin-card-meta"><span class="admin-card-location">${icons.pin}${esc(row.barangay)}</span><span class="admin-card-reference"><span>${esc(row.ref_number||row.ref_code)}</span><span>${date(row.submitted_at||row.created_at)}</span></span></div>
-        <div class="admin-card-actions"><button type="button" data-review-id="${row.id}">${row.can_review?'Review report':'View hazard'} <span aria-hidden="true">↗</span></button><button type="button" class="admin-icon-button" data-delete-id="${row.id}" aria-label="Delete ${esc(row.title)}">${icons.trash}</button></div></div></article>`;
+        <div class="admin-card-actions"><button type="button" data-review-id="${row.id}">${row.can_review?(row.review_status==='pending'?'Review report':'View review'):'View hazard'} <span aria-hidden="true">↗</span></button><button type="button" class="admin-icon-button" data-delete-id="${row.id}" aria-label="Delete ${esc(row.title)}">${icons.trash}</button></div></div></article>`;
 }
 async function loadCollection(silent=false) {
     if(!state.authorized)return;
@@ -88,9 +89,10 @@ async function loadCollection(silent=false) {
         const signature=JSON.stringify([state.section,state.status,state.level,state.source,state.query,state.page,data.data]);
         if(state.signature!==signature) { el('reports').innerHTML=data.data.map(card).join(''); state.signature=signature; }
         el('empty-state').hidden=data.total>0;
-        el('empty-state').querySelector('h2').textContent=state.query||state.status!=='all'||state.level!=='all'?'No matches found':state.section==='reports'?'Your inbox is clear':'No hazards to show';
-        el('empty-state').querySelector('p').innerHTML=state.query||state.status!=='all'||state.level!=='all'?'Try another search or filter.':state.section==='reports'?'New community reports will appear here.<br>Example hazards are in All hazards.':'Hazards added to the map will appear here.';
-        el('result-count').textContent=data.total+' '+(state.section==='reports'?'submitted report':'hazard')+(data.total===1?'':'s');
+        const clearQueue=state.section==='reports'&&state.status==='pending'&&!state.query&&state.level==='all';
+        el('empty-state').querySelector('h2').textContent=clearQueue?'Your review queue is clear':state.query||state.status!=='all'||state.level!=='all'?'No matches found':state.section==='reports'?'Your inbox is clear':'No hazards to show';
+        el('empty-state').querySelector('p').innerHTML=clearQueue?'New community reports will appear here.<br>Reviewed reports are in Verified, Fake, and All reports.':state.query||state.status!=='all'||state.level!=='all'?'Try another search or filter.':state.section==='reports'?'New community reports will appear here.<br>Example hazards are in All hazards.':'Hazards added to the map will appear here.';
+        el('result-count').textContent=data.total+' '+(state.section==='reports'?'submitted report':'hazard')+(data.total===1?'':'s')+(state.status==='pending'?' needing review':'');
         el('pagination').hidden=data.pages<=1; el('page-number').textContent=`${data.page} / ${data.pages}`;
         el('previous').disabled=data.page<=1; el('next').disabled=data.page>=data.pages;
     } catch(error) {
@@ -143,21 +145,41 @@ async function scanPhoto() {
     } catch(error) { if(state.review?.id===row.id&&el('scan-message'))message('scan-message',error.message); }
     finally { state.scanning=null;if(state.review?.id===row.id&&el('scan-photo')){el('scan-photo').disabled=false;el('scan-photo').textContent='Check photo again';} }
 }
-async function saveDecision(decision) {
-    const row=state.review;if(!row?.can_review)return;
+function openDecision(decision) {
+    const row=state.review;if(!row?.can_review||state.saving||!['validated','dismissed'].includes(decision))return;
     const notes=el('review-notes').value.trim();message('review-message');
     if(decision==='dismissed'&&!notes){message('review-message','Add a note explaining what you confirmed before marking this report as fake.');el('review-notes').focus();return;}
+    state.pendingDecision={id:row.id,ref_number:row.ref_number,version:row.version,decision,notes};
+    const verified=decision==='validated';
+    el('decision-title').textContent=verified?'Verify this report?':'Mark this report as fake?';
+    el('decision-report').textContent=(row.ref_number||row.ref_code)+' · '+row.title;
+    el('decision-description').textContent=verified?'This report will leave Needs review and receive a Verified badge on the public map. You can find it in Verified or All reports.':'This report will leave Needs review and be hidden from the public map. You can still find it in Fake or All reports.';
+    el('decision-submit').textContent=verified?'Confirm verification':'Confirm as fake';
+    message('decision-message');el('decision-dialog').showModal();
+}
+async function saveDecision() {
+    const pending=state.pendingDecision;
+    if(!pending||state.saving||state.review?.id!==pending.id)return;
+    const {decision,notes}=pending;
+    state.saving=true;message('decision-message');
+    const dialog=el('decision-dialog'),reviewDialog=el('review-dialog'),submit=el('decision-submit'),label=submit.textContent;
+    dialog.dataset.busy='true';reviewDialog.dataset.busy='true';submit.disabled=true;submit.textContent='Saving…';
     const buttons=[...document.querySelectorAll('[data-decision]')];buttons.forEach(button=>button.disabled=true);
     try {
-        const {data}=await request('/reports/'+encodeURIComponent(row.ref_number),'PUT',{decision,evaluated_level:null,notes,version:row.version,reason:null,correction_reason:notes});
-        if(state.review?.id!==row.id)return;
-        Object.assign(state.review,{decision:data.decision,review_status:data.decision==='validated'?'verified':'fake',version:data.version,notes:data.notes,history:data.history});
-        el('review-badges').innerHTML=badges(state.review);
-        toast(data.decision==='validated'?'Report verified. The public map will show its badge.':'Report marked as fake and hidden from the public map.');
+        const {data}=await request('/reports/'+encodeURIComponent(pending.ref_number),'PUT',{decision,evaluated_level:null,notes,version:pending.version,reason:null,correction_reason:notes.slice(0,500)});
+        if(state.review?.id!==pending.id)return;
+        dialog.close();reviewDialog.close();state.review=null;state.pendingDecision=null;state.detailRequest++;
+        const reviewStatus=data.decision==='validated'?'verified':'fake';
+        state.records=state.records.map(row=>row.id===pending.id?{...row,...data,review_status:reviewStatus}:row).filter(row=>state.status==='all'||row.review_status===state.status);
+        el('reports').innerHTML=state.records.map(card).join('');state.signature='';
+        toast(data.decision==='validated'?'Report verified. Removed from Needs review; its Verified badge is now on the public map.':'Report marked as fake. Removed from Needs review and hidden from the public map.');
         await loadCollection(true);
-    } catch(error) { if(el('review-message'))message('review-message',error.message); }
-    finally { buttons.forEach(button=>button.disabled=false); }
+        if(state.authorized)el('refresh').focus();
+    } catch(error) { if(error.status===401)showLogin('Your session ended. Sign in again.');else message('decision-message',error.message); }
+    finally { state.saving=false;delete dialog.dataset.busy;delete reviewDialog.dataset.busy;submit.disabled=false;submit.textContent=label;buttons.forEach(button=>button.disabled=false); }
 }
+el('decision-confirm').addEventListener('submit',event=>{event.preventDefault();saveDecision();});
+el('decision-dialog').addEventListener('close',()=>{state.pendingDecision=null;});
 function openDelete(id, reason='no_longer_exists') {
     const row=selected(id);if(!row)return;
     state.pendingDelete=row;
@@ -192,8 +214,8 @@ document.addEventListener('click',event=>{
     if(button.dataset.photoId){showPhoto(button.dataset.photoId);return;}
     if(button.dataset.deleteId){openDelete(button.dataset.deleteId,button.dataset.deleteReason);return;}
     if(button.dataset.scan){scanPhoto();return;}
-    if(button.dataset.decision){saveDecision(button.dataset.decision);return;}
-    if(button.dataset.section){el('workspace').scrollTop=0;state.section=button.dataset.section;state.status='all';state.source='all';state.query='';state.level='all';state.page=1;el('search-query').value='';el('risk-filter').value='all';el('source-filter').value='all';loadCollection();return;}
+    if(button.dataset.decision){openDecision(button.dataset.decision);return;}
+    if(button.dataset.section){el('workspace').scrollTop=0;state.section=button.dataset.section;state.status=state.section==='reports'?'pending':'all';state.source='all';state.query='';state.level='all';state.page=1;el('search-query').value='';el('risk-filter').value='all';el('source-filter').value='all';loadCollection();return;}
     if(button.dataset.reviewFilter){if(button.closest('#admin-metrics')){state.section='reports';el('workspace').scrollTop=0;}state.status=button.dataset.reviewFilter;state.page=1;loadCollection();return;}
     if(button.dataset.view){state.view=button.dataset.view;updateControls();try{localStorage.setItem('embeready-admin-view',state.view);}catch{};}
 });

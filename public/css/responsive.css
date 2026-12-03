@@ -27,7 +27,7 @@ body:has(dialog[open]) #view-map .ember-puppet * { animation-play-state: paused 
     #map-report-btn { min-height: 44px; padding-inline: 12px; font-size: 12px; }
     .drawer-open .explore-hud { visibility: hidden; pointer-events: none; }
     #hazard-drawer { width: min(380px, 48vw); right: 12px; }
-    .drawer-open .leaflet-bottom.leaflet-left { left: calc((100% - min(380px, 48vw) - 24px) / 2); }
+    .drawer-open .maplibregl-ctrl-bottom-left { left: calc((100% - min(380px, 48vw) - 24px) / 2); }
     .drawer-open .map-legend { right: calc(min(380px, 48vw) + 24px); }
     .map-empty-state { width: min(310px, calc(100% - 344px)); right: 12px; }
 }
@@ -51,11 +51,10 @@ body:has(dialog[open]) #view-map .ember-puppet * { animation-play-state: paused 
         grid-column: 2; grid-row: 1; justify-self: end;
         position: relative; isolation: isolate;
         min-width: 44px; height: 44px; min-height: 44px;
-        padding: 0 8px; border: 0; background: transparent;
+        padding: 0 8px; border: 0; background: transparent; box-shadow: none; animation: none;
         font-size: 11px; letter-spacing: 0; white-space: nowrap;
     }
-    .map-header .live-counter::before { content: ''; position: absolute; z-index: -1; inset: 8px 0; border: 1px solid #ffe1d7; border-radius: 999px; background: #fff3ef; }
-    .map-header .live-counter:hover::before { background: #ffe8df; }
+    .map-header .live-counter::before { content: ''; position: absolute; z-index: -1; inset: 8px 0; border: 1px solid var(--live-counter-border); border-radius: 999px; background: var(--live-counter-surface); box-shadow: 0 0 6px 1px #ef233c33; animation: live-counter-breathe 2.8s ease-in-out infinite; }
     .map-header .nav-toggles > [data-theme-control] { grid-column: 3; grid-row: 1; justify-self: end; }
     .map-header .theme-toggle { width: 76px; height: 44px; }
     .map-header .eclipse-art { top: 4px; transform: scale(.08); }
@@ -98,8 +97,7 @@ body:has(dialog[open]) #view-map .ember-puppet * { animation-play-state: paused 
 }
 /* Small-screen map help and horizontally overflowing preparedness tabs. */
 .filter-hint>p { margin:0; }
-.filter-hint>button { min-height:36px; margin-top:9px; padding:6px 12px; border:1px solid #c5d7ed; border-radius:8px; background:#fff; color:#386694; font-size:11px; font-weight:600; }
-[data-theme='dark'] .filter-hint>button { background:#2c435f; border-color:#557194; color:#daebff; }
+.filter-hint>button,[data-theme='dark'] .filter-hint>button { min-height:36px; margin-top:9px; padding:6px 12px; border:1px solid #c5d7ed; border-radius:8px; background:#fff; color:#0969da; font-size:11px; font-weight:600; }
 .plan-tabs-shell { position:relative; min-width:0; overflow:hidden; background:var(--color-bone-200); }
 .plan-tabs-shell[data-overflow='true'] { padding-inline:34px; }
 .plan-scroll-arrow { position:absolute; top:4px; bottom:5px; z-index:3; display:grid; place-items:center; width:29px; border:1px solid #dce3ed; border-radius:8px; background:#fffffff5; color:#4b6d95; box-shadow:0 2px 8px #152b4912; font-size:24px; line-height:1; opacity:0; pointer-events:none; transition:opacity .16s,background .16s; }

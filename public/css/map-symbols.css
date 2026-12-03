@@ -18,6 +18,7 @@
 .map-symbol--low { --symbol-color: #f8cf24; color:#4f3900; }
 .map-symbol--active { --symbol-color: #fff1e6; }
 .map-symbol--hydrant { --symbol-color: #2674d9; }
+.infra-hydrant--nonfunctional .map-symbol--hydrant { --symbol-color: #6b7280; }
 .map-symbol--hospital { --symbol-color: #168261; }
 .map-symbol--firestation { --symbol-color: #dc2626; }
 .map-symbol--pending { --symbol-color: #7b8797; }
