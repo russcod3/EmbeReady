@@ -1,18 +1,9 @@
 import { MapUI } from './map-engine.js';
-/**
- * public/js/infrastructure.js
- * ─────────────────────────────────────────────────────────────────────────────
- * EmbeReady — Infrastructure Layer Module
- * Map pins for hydrants, hospitals and fire stations.
- * Saved coordinates and source notes require independent local review.
- * Hydrants use the supplied working infrastructure dataset.
- */
 
 import { escapeHtml } from './utils.js';
 import { mapSymbolMarkup } from './map-symbols.js';
 import { fetchFireStations } from './api.js';
 
-// ── DATA: HOSPITALS ──────────────────────────────────────────────────────────
 // Locations: Google Maps place listings, reviewed 2026-12-03. See public/data/map-locations.json.
 export const HOSPITALS = [
     {
@@ -95,10 +86,6 @@ export const HOSPITALS = [
     }
 ];
 
-// ── DATA: FIRE STATIONS ───────────────────────────────────────────────────────
-// Sources: Nominatim OSM, Bing Maps search (screenshot provided by user),
-//          BFP Batangas City official records, mapcarta.com
-// Local fallback uses the same reviewed catalogue as the server.
 export const FIRE_STATIONS = [
     {
         "id": "fire-01",
@@ -182,11 +169,7 @@ export const FIRE_STATIONS = [
     }
 ];
 
-// ── DATA: FIRE HYDRANTS ───────────────────────────────────────────────────────
-// Working infrastructure dataset: concentrated in the urban core, with two
-// industrial-area hydrants. Status drives blue functional / gray nonfunctional pins.
 export const FIRE_HYDRANTS = [
-    // Poblacion core (downtown area)
     { id: 'hyd-01', lat: 13.7558, lng: 121.0568, area: 'Brgy. 1 (Poblacion)', status: 'operational' },
     { id: 'hyd-02', lat: 13.7572, lng: 121.0594, area: 'Brgy. 3 (Poblacion)', status: 'operational' },
     { id: 'hyd-03', lat: 13.7546, lng: 121.0578, area: 'Brgy. 7 (Poblacion)', status: 'operational' },
@@ -195,39 +178,28 @@ export const FIRE_HYDRANTS = [
     { id: 'hyd-06', lat: 13.7562, lng: 121.0552, area: 'Poblacion Central', status: 'operational' },
     { id: 'hyd-07', lat: 13.7538, lng: 121.0588, area: 'Poblacion South', status: 'operational' },
     { id: 'hyd-08', lat: 13.7580, lng: 121.0579, area: 'Poblacion East', status: 'operational' },
-    // Near Batangas Medical Center
     { id: 'hyd-09', lat: 13.7668, lng: 121.0660, area: 'Kumintang Ibaba (Hospital Zone)', status: 'operational' },
     { id: 'hyd-10', lat: 13.7675, lng: 121.0672, area: 'Kumintang Ibaba', status: 'operational' },
-    // Kumintang Ibaba
     { id: 'hyd-11', lat: 13.7622, lng: 121.0512, area: 'Kumintang Ibaba', status: 'operational' },
     { id: 'hyd-12', lat: 13.7617, lng: 121.0498, area: 'Kumintang Ibaba West', status: 'nonfunctional' },
-    // Kumintang Ilaya
     { id: 'hyd-13', lat: 13.7679, lng: 121.0542, area: 'Kumintang Ilaya', status: 'operational' },
     { id: 'hyd-14', lat: 13.7690, lng: 121.0555, area: 'Kumintang Ilaya', status: 'operational' },
-    // Pallocan West / East
     { id: 'hyd-15', lat: 13.7513, lng: 121.0483, area: 'Pallocan West', status: 'operational' },
     { id: 'hyd-16', lat: 13.7508, lng: 121.0550, area: 'Pallocan East', status: 'operational' },
-    // Santa Clara / Wawa (coastal)
     { id: 'hyd-17', lat: 13.7548, lng: 121.0442, area: 'Santa Clara', status: 'operational' },
     { id: 'hyd-18', lat: 13.7422, lng: 121.0533, area: 'Wawa', status: 'operational' },
-    // Bolbok / Transit area
     { id: 'hyd-19', lat: 13.7728, lng: 121.0492, area: 'Bolbok', status: 'operational' },
     { id: 'hyd-20', lat: 13.7715, lng: 121.0480, area: 'Bolbok', status: 'nonfunctional' },
-    // Alangilan (diversion road)
     { id: 'hyd-21', lat: 13.7838, lng: 121.0718, area: 'Alangilan', status: 'operational' },
     { id: 'hyd-22', lat: 13.7852, lng: 121.0730, area: 'Alangilan', status: 'operational' },
-    // Calicanto
     { id: 'hyd-23', lat: 13.7655, lng: 121.0614, area: 'Calicanto', status: 'operational' },
     { id: 'hyd-24', lat: 13.7644, lng: 121.0600, area: 'Calicanto', status: 'nonfunctional' },
-    // Poblacion fire-substation area
     { id: 'hyd-25', lat: 13.7552, lng: 121.0509, area: 'Near Poblacion Fire Substation', status: 'operational' },
     { id: 'hyd-26', lat: 13.7545, lng: 121.0520, area: 'Near Poblacion Fire Substation', status: 'operational' },
-    // Tabangao (industrial zone)
     { id: 'hyd-27', lat: 13.7180, lng: 121.0660, area: 'Tabangao Industrial', status: 'operational' },
     { id: 'hyd-28', lat: 13.7158, lng: 121.0648, area: 'Tabangao Pipeline Area', status: 'nonfunctional' },
 ];
 
-// ── LAYER STATE ───────────────────────────────────────────────────────────────
 let _map = null;
 let _hydrantLayer   = null;
 let _hospitalLayer  = null;
@@ -237,7 +209,6 @@ let _hydrantsVisible     = false;
 let _hospitalsVisible    = false;
 let _fireStationsVisible = false;
 
-// ── Shared marker icons ──────────────────────────────────────────────────────
 function hydrantPresentation(status) {
     const key = String(status || '').trim().toLowerCase().replace(/[\s-]+/g, '_');
     if (['nonfunctional', 'non_functional', 'not_functional', 'not_working', 'out_of_service', 'inoperable'].includes(key)) {
@@ -258,8 +229,6 @@ function buildInfrastructureIcon(type, stateClass = '') {
         popupAnchor: [0, -16]
     });
 }
-
-// ── POPUP CONTENT BUILDERS ────────────────────────────────────────────────────
 
 function buildHydrantPopup(h) {
     const presentation = hydrantPresentation(h.status);
@@ -355,21 +324,13 @@ function buildFireStationPopup(fs) {
     `;
 }
 
-// ── PUBLIC API ────────────────────────────────────────────────────────────────
-
-/**
- * initInfrastructure(mapInstance)
- * Must be called after the MapLibre map is initialized.
- */
 export async function initInfrastructure(mapInstance) {
     _map = mapInstance;
 
-    // Create layer groups (hidden by default — not added to map yet)
     _hydrantLayer     = MapUI.layerGroup();
     _hospitalLayer    = MapUI.layerGroup();
     _fireStationLayer = MapUI.layerGroup();
 
-    // Populate hydrant layer
     for (const h of FIRE_HYDRANTS) {
         const presentation = hydrantPresentation(h.status);
         const markerLabel = `Fire hydrant · ${presentation.label}`;
@@ -381,7 +342,6 @@ export async function initInfrastructure(mapInstance) {
         _hydrantLayer.addLayer(marker);
     }
 
-    // Populate hospital layer
     for (const h of HOSPITALS) {
         const marker = MapUI.marker([h.lat, h.lng], { icon: buildInfrastructureIcon('hospital'), title: h.name, alt: h.name, zIndexOffset: 200 });
         marker.bindPopup(buildHospitalPopup(h), { maxWidth: 300, className: 'infra-map-popup' });
@@ -391,7 +351,6 @@ export async function initInfrastructure(mapInstance) {
         _hospitalLayer.addLayer(marker);
     }
 
-    // Populate fire station layer
     for (const fs of FIRE_STATIONS) {
         addFireStationMarker(fs);
     }
@@ -419,10 +378,6 @@ function addFireStationMarker(fs) {
     _fireStationLayer.addLayer(marker);
 }
 
-/**
- * toggleHydrants()
- * Shows/hides fire hydrant layer. Returns new visibility state.
- */
 export function toggleHydrants() {
     if (!_map || !_hydrantLayer) return false;
     if (_hydrantsVisible) {
@@ -435,10 +390,6 @@ export function toggleHydrants() {
     return _hydrantsVisible;
 }
 
-/**
- * toggleHospitals()
- * Shows/hides hospital layer. Returns new visibility state.
- */
 export function toggleHospitals() {
     if (!_map || !_hospitalLayer) return false;
     if (_hospitalsVisible) {
@@ -451,10 +402,6 @@ export function toggleHospitals() {
     return _hospitalsVisible;
 }
 
-/**
- * toggleFireStations()
- * Shows/hides fire station layer. Returns new visibility state.
- */
 export function toggleFireStations() {
     if (!_map || !_fireStationLayer) return false;
     if (_fireStationsVisible) {
@@ -467,9 +414,6 @@ export function toggleFireStations() {
     return _fireStationsVisible;
 }
 
-/**
- * getLayerVisibility()
- */
 export function getLayerVisibility() {
     return {
         hydrants:     _hydrantsVisible,
@@ -479,7 +423,6 @@ export function getLayerVisibility() {
 }
 
 
-// Used by the All filter to clear every infrastructure overlay and its state.
 export function hideInfrastructure() {
     if (_map) {
         for (const layer of [_hydrantLayer, _hospitalLayer, _fireStationLayer]) {

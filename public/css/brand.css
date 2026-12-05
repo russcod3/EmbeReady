@@ -1,4 +1,3 @@
-/* One geometric wordmark across the public site, admin, and support pages. */
 @font-face {
     font-family: 'Righteous';
     src: url('../fonts/righteous/Righteous-Regular.ttf') format('truetype');
@@ -51,6 +50,10 @@
 .brand-support-link:focus-visible { outline: 3px solid #957be6; outline-offset: 5px; border-radius: 5px; }
 .brand-startup { --brand-ink: #f3edff; --brand-accent: #d2c3ff; }
 
+@media (min-width: 1101px) {
+    .welcome-header .brand-name { font-size: clamp(32px, 2.6vw, 40px); }
+    #view-landing .welcome-copy h1 > .brand-name { font-size: var(--welcome-heading-size); }
+}
 @media (min-width: 768px) and (max-width: 1100px) {
     #view-landing .welcome-copy h1 > .brand-name { font-size: clamp(48px, 5.7vw, 62px); }
 }

@@ -1,4 +1,3 @@
-// Shared level rules for the controls and Leaflet marker visibility.
 export const HAZARD_LEVELS = Object.freeze(['live', 'high', 'moderate', 'low']);
 
 export function createActiveLevels() {
@@ -38,7 +37,7 @@ export function hazardLevel(hazard) {
 export function filterHazards(hazards, activeLevels, filters = {}) {
     return hazards.filter(hazard => {
         const level = hazardLevel(hazard);
-        // Unclassified reports stay visible with All; never invent a risk band.
+        // Unclassified reports remain visible under All without an assigned risk band.
         const levelVisible = HAZARD_LEVELS.includes(level)
             ? activeLevels.has(level)
             : isLevelActive(activeLevels, 'all');

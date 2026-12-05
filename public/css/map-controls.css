@@ -1,4 +1,3 @@
-/* Independent level switches; the Set in app.js drives every pressed state. */
 .level-switches {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%;}
 .level-switches .filter-chip {display:flex;justify-content:flex-start;gap:7px;min-width:0;min-height:50px;height:auto;padding:10px;font-size:14px;line-height:1.3;white-space:normal;border:2px solid #d7dde4;border-radius:12px;background:#edf0f3;color:#596674;box-shadow:none;}
 .level-switches .filter-chip[data-filter='all'] {grid-column:1/-1;justify-content:center;min-height:48px;}

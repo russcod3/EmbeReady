@@ -8,9 +8,13 @@ function dailyUsed() {
     return db.prepare('SELECT requests FROM ai_daily_usage WHERE day = ?').get(day())?.requests || 0;
 }
 
-function blocked(id, { retry = false } = {}) {
+function blocked(id, { retry = false, manualRetry = false } = {}) {
     const attempts = db.prepare('SELECT COUNT(*) AS n, MAX(attempted_at) AS latest FROM assessment_attempts WHERE hazard_id = ?').get(id);
-    if (attempts.n >= config.attemptsPerReport) return { code: 'AI_ATTEMPT_LIMIT', retryAfter: 0 };
+    if (attempts.n >= config.attemptsPerReport) {
+        const extraAttempt = manualRetry && attempts.n === config.attemptsPerReport && config.extraAttemptReportRef &&
+            db.prepare('SELECT 1 FROM hazards WHERE id = ? AND ref_code = ?').get(id, config.extraAttemptReportRef);
+        if (!extraAttempt) return { code: 'AI_ATTEMPT_LIMIT', retryAfter: 0 };
+    }
     const wait = attempts.latest == null ? 0 : Math.ceil((attempts.latest + config.retryCooldown * 1000 - Date.now()) / 1000);
     if (retry && wait > 0) return { code: 'AI_RETRY_COOLDOWN', retryAfter: wait };
     if (dailyUsed() >= config.dailyRequests) {
@@ -34,7 +38,7 @@ function reserveProviderRequest() {
         ON CONFLICT(day) DO UPDATE SET requests = ai_daily_usage.requests + 1
         WHERE ai_daily_usage.requests < ? RETURNING requests
     `).get(day(), config.dailyRequests);
-    if (!reserved) throw Object.assign(new Error('The daily Gemini request limit has been reached.'), { code: 'AI_DAILY_LIMIT' });
+    if (!reserved) throw Object.assign(new Error('The daily Qwen request limit has been reached.'), { code: 'AI_DAILY_LIMIT' });
 }
 
 module.exports = { blocked, reserveAttempt, reserveProviderRequest };

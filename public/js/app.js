@@ -1,18 +1,4 @@
 import { initTheme } from './theme.js';
-/**
- * public/js/app.js
- * ─────────────────────────────────────────────────────────────────────────────
- * EmbeReady — Main Application Entry Point
- * Orchestrates:
- * - Landing view <-> Map view switching
- * - Search & autocomplete (Nominatim + local fallback)
- * - Map marker rendering & live pulse badges
- * - Drawer open/close for hazard details
- * - Dynamic filter bar (Risk, Status, Barangay, Category)
- * - 30s background polling for live fires
- * - Report submission & post-submission flows
- * ─────────────────────────────────────────────────────────────────────────────
- */
 
 import S from '../strings.js';
 import { escapeHtml, escapeAttr } from './utils.js';
@@ -26,9 +12,9 @@ import { initMapSymbols } from './map-symbols.js';
 import { createActiveLevels, isLevelActive, toggleLevel, resetLevels, filterHazards } from './hazard-filters.js';
 import { initLanguageControls } from './language.js';
 import { initFaq } from './faq.js';
+import { initResponsibleEntry, requestResponsibleEntry } from './responsible-entry.js';
 
-// State
-let _currentView = 'landing'; // 'landing' | 'map'
+let _currentView = 'landing';
 let _currentFilters = {
     category: '',
     barangay_id: ''
@@ -44,19 +30,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
 async function initApp() {
     initLanguageControls();
+    initResponsibleEntry();
     initTheme();
     initFaq();
     initMapSymbols();
-    // 1. Initialize Map & Detail Drawer
     const map = initMap('map', (hazardId) => {
         openDrawer(hazardId);
     });
     initDrawer();
 
-    // 1b. Initialize Infrastructure Layers (hidden by default)
     initInfrastructure(map);
 
-    // 2. Initialize Report Form
     initReportForm(async (newHazardId) => {
         showToast(S.map.reportSaved, 'success');
         closeReportPanel();
@@ -66,42 +50,32 @@ async function initApp() {
         document.getElementById('filter-category-select').value = '';
         renderFilteredHazards();
         await loadHazards();
-        // Open the newly created hazard
         if (newHazardId) {
             openDrawer(newHazardId);
         }
     });
 
-    // 3. Setup Navigation & View Switching
     setupNavigation();
 
-    // 4. Setup Search (Landing & Header)
     setupSearch();
 
-    // 5. Setup Quick-Jump Buttons
     setupQuickJumps();
 
-    // 6. Populate barangay dropdown from DB (ensures IDs match actual database)
     await populateBarangayDropdown();
 
-    // 7. Setup Filters
     setupFilters();
 
-    // 8. Setup Live Polling (every 30 seconds)
     startLivePolling((activeFires) => {
         updateLiveFireCounter(activeFires.length);
-        // Refresh the snapshot; render with the current Set even after an async load.
+        // An asynchronous refresh renders with the current filter selection.
         loadHazards();
     });
 
-    // 8. Offline status detector
     setupNetworkStatus();
 
-    // 9. Initial hazard fetch
     loadHazards();
     monitorAssessments(true);
     window.addEventListener('assessment:requested',()=>monitorAssessments());
-    document.getElementById('assessment-retry').addEventListener('click',()=>monitorAssessments(true,true));
     window.addEventListener('language:changed', () => {
         renderFilteredHazards();
         renderAssessmentProgress();
@@ -122,22 +96,23 @@ function renderAssessmentProgress() {
         : S.map.ready(progress.completed);
     const retry = document.getElementById('assessment-retry');
     if (retry) {
-        retry.disabled = !progress?.retryable;
+        retry.disabled = true;
+        retry.hidden = true;
         retry.title = retry.disabled ? S.map.retryEligibility : S.map.retry;
     }
 }
-async function monitorAssessments(start=false,retry=false) {
+async function monitorAssessments(start=false) {
     if(_assessmentMonitoring)return;
     _assessmentMonitoring=true;
     clearTimeout(_assessmentRetryTimer);
     const box=document.getElementById('assessment-progress'),text=document.getElementById('assessment-progress-text'),button=document.getElementById('assessment-retry');
     try {
-        let progress=start?await startAssessments(retry):await fetchAssessmentStatus();
+        let progress=start?await startAssessments():await fetchAssessmentStatus();
         do {
             box.hidden=!progress.total;
             box.dataset.state=progress.queued+progress.processing?'processing':progress.unavailable?'unavailable':'completed';
             _assessmentProgress=progress;renderAssessmentProgress();
-            button.hidden=!progress.unavailable||Boolean(progress.queued+progress.processing);
+            button.hidden=true;
             await loadHazards();
             if(!progress.queued&&!progress.processing){
                 if(progress.retry_after_seconds>0)_assessmentRetryTimer=setTimeout(()=>monitorAssessments(),Math.min(progress.retry_after_seconds,3600)*1000);
@@ -147,13 +122,10 @@ async function monitorAssessments(start=false,retry=false) {
             progress=await fetchAssessmentStatus();
         } while(true);
     } catch(error) {
-        _assessmentProgress=null;box.hidden=false;box.dataset.state='unavailable';renderAssessmentProgress();button.hidden=false;
+        _assessmentProgress=null;box.hidden=false;box.dataset.state='unavailable';renderAssessmentProgress();button.hidden=true;
     } finally {_assessmentMonitoring=false;}
 }
 
-/**
- * switchView(viewName)
- */
 function switchView(viewName) {
     _currentView = viewName;
     const landingView = document.getElementById('view-landing');
@@ -172,23 +144,14 @@ function switchView(viewName) {
     }
 }
 
-/**
- * setupNavigation()
- */
 function setupNavigation() {
-    // Landing "View full city map" button
     const exploreBtn = document.getElementById('landing-explore-btn');
     if (exploreBtn) {
         exploreBtn.addEventListener('click', () => {
-            switchView('map');
-            setTimeout(() => {
-                invalidateSize();
-                resetView();
-            }, 60);
+            enterMap(resetView);
         });
     }
 
-    // Header logo click -> back to landing
     const mapWordmark = document.getElementById('map-wordmark');
     if (mapWordmark) {
         mapWordmark.addEventListener('click', () => {
@@ -196,17 +159,16 @@ function setupNavigation() {
         });
     }
 
-    // Live counter badge click -> filter to active fires
     const liveCounter = document.getElementById('live-fire-counter');
     if (liveCounter) {
         liveCounter.addEventListener('click', () => {
-            switchView('map');
-            _activeLevels.add('live');
-            renderFilteredHazards();
+            enterMap(() => {
+                _activeLevels.add('live');
+                renderFilteredHazards();
+            });
         });
     }
 
-    // Report FAB button -> scroll to report section
     const fabBtn = document.getElementById('report-fab-btn');
     if (fabBtn) {
         fabBtn.addEventListener('click', () => {
@@ -221,13 +183,11 @@ function setupNavigation() {
         });
     }
 
-    // Back to map button in report section
     const backToMapBtn = document.getElementById('back-to-map-btn');
     if (backToMapBtn) {
         backToMapBtn.addEventListener('click', closeReportPanel);
     }
 
-    // ── Infrastructure Layer Toggles ─────────────────────────────────────────
     const hydrantBtn     = document.getElementById('toggle-hydrants-btn');
     const hospitalBtn    = document.getElementById('toggle-hospitals-btn');
     const fireStationBtn = document.getElementById('toggle-firestations-btn');
@@ -270,9 +230,6 @@ function scrollToReport() {
     }
 }
 
-/**
- * setupSearch()
- */
 function setupSearch() {
     setupSearchInput('landing-search-input', 'landing-search-form', 'landing-autocomplete');
     setupSearchInput('map-search-input', 'map-search-form', 'map-autocomplete');
@@ -316,7 +273,6 @@ function setupSearchInput(inputId, formId, dropdownId) {
         }
     });
 
-    // Close autocomplete on clicking outside
     document.addEventListener('click', (e) => {
         if (!form.contains(e.target)) {
             drop.classList.remove('is-open');
@@ -352,18 +308,23 @@ function renderAutocompleteResults(results, dropEl, inputEl, isOffline) {
     });
 }
 
-function executeSearchJump(lat, lng, label) {
-    switchView('map');
-    setTimeout(() => {
-        invalidateSize();
-        highlightLocation(lat, lng, label);
-        showToast(`Jumped to ${label}`, 'info');
-    }, 60);
+function enterMap(onEntered) {
+    requestResponsibleEntry(() => {
+        switchView('map');
+        setTimeout(() => {
+            invalidateSize();
+            onEntered();
+        }, 60);
+    });
 }
 
-/**
- * setupQuickJumps()
- */
+function executeSearchJump(lat, lng, label) {
+    enterMap(() => {
+        highlightLocation(lat, lng, label);
+        showToast(`Jumped to ${label}`, 'info');
+    });
+}
+
 function setupQuickJumps() {
     const container = document.getElementById('landing-quickjump-list');
     if (!container) return;
@@ -384,34 +345,25 @@ function setupQuickJumps() {
     });
 }
 
-/**
- * populateBarangayDropdown()
- * Fetches barangays from the API and builds <option> elements using
- * actual DB IDs as values — prevents mismatch with hardcoded options.
- */
 async function populateBarangayDropdown() {
     const bgySelect = document.getElementById('filter-barangay-select');
     if (!bgySelect) return;
 
     try {
         const barangays = await fetchBarangays();
-        // Preserve the "All Barangays" default option, then append real ones
         bgySelect.innerHTML = `<option value="" data-i18n="map.allBarangays">${escapeHtml(S.map.allBarangays)}</option>`;
         barangays.forEach(b => {
             const opt = document.createElement('option');
-            opt.value = b.id;        // actual DB primary key
+            opt.value = b.id;
             opt.textContent = b.name;
             bgySelect.appendChild(opt);
         });
     } catch (err) {
         console.warn('[App] Could not load barangays for filter dropdown:', err.message);
-        // Dropdown degrades gracefully — stays at "All Barangays" only
+        // Barangay filtering remains at All if loading fails.
     }
 }
 
-/**
- * setupFilters()
- */
 function setupFilters() {
     const chips = document.querySelectorAll('.filter-bar .filter-chip');
     resetLevels(_activeLevels);
@@ -429,7 +381,6 @@ function setupFilters() {
         if (!_activeLevels.size) closeDrawer();
     }));
 
-    // Select dropdowns
     const bgySelect = document.getElementById('filter-barangay-select');
     if (bgySelect) {
         bgySelect.value = '';
@@ -455,6 +406,18 @@ function setupFilters() {
             _currentFilters = { category: '', barangay_id: '' };
             if (bgySelect) bgySelect.value = '';
             if (catSelect) catSelect.value = '';
+            resetView();
+            for (const id of ['landing-search-input', 'map-search-input']) {
+                const input = document.getElementById(id);
+                if (input) input.value = '';
+            }
+            for (const id of ['landing-autocomplete', 'map-autocomplete']) {
+                const dropdown = document.getElementById(id);
+                if (dropdown) {
+                    dropdown.classList.remove('is-open');
+                    dropdown.innerHTML = '';
+                }
+            }
             renderFilteredHazards();
         });
     }
@@ -488,15 +451,6 @@ function setupFilterTip() {
             document.querySelector('.level-switches')?.removeAttribute('aria-describedby');
         });
     }
-    const tip = document.getElementById('filter-tip');
-    if (!tip) return;
-    try { tip.hidden = localStorage.getItem('embeready-filter-tip-dismissed') === '1'; }
-    catch { tip.hidden = false; }
-    if (!tip.hidden) window.dispatchEvent(new Event('filters:first-visit'));
-    document.getElementById('filter-tip-dismiss').addEventListener('click', () => {
-        tip.hidden = true;
-        try { localStorage.setItem('embeready-filter-tip-dismissed', '1'); } catch {}
-    });
 }
 
 function renderFilteredHazards() {
@@ -509,9 +463,6 @@ function renderFilteredHazards() {
     }
 }
 
-/**
- * loadHazards()
- */
 async function loadHazards() {
     const version = ++_hazardLoadVersion;
     try {
@@ -529,9 +480,6 @@ async function loadHazards() {
     }
 }
 
-/**
- * updateLiveFireCounter(count)
- */
 function updateLiveFireCounter(count) {
     const counterEl = document.getElementById('live-fire-counter');
     const textEl    = document.getElementById('live-counter-text');
@@ -545,9 +493,6 @@ function updateLiveFireCounter(count) {
     }
 }
 
-/**
- * setupNetworkStatus()
- */
 function setupNetworkStatus() {
     const badges = document.querySelectorAll('.offline-badge');
     const update = () => {
@@ -565,9 +510,6 @@ function setupNetworkStatus() {
     update();
 }
 
-/**
- * showToast(message, type)
- */
 export function showToast(message, type = 'info') {
     const container = document.getElementById('toast-container');
     if (!container) return;

@@ -1,4 +1,3 @@
-/* Liquid Dropdown Flow: a compact card that grows with each answer. */
 :root{--report-field:#f1f3f7;--report-blue:#0068d6;--liquid-ease:cubic-bezier(.3,1.15,.5,1);--risk-low:#f8cf24;--risk-mod:#ff851b;--risk-heavy:#dc2626;}
 [hidden]{display:none !important;}
 #report-section,#report-modal.modal-overlay{position:fixed;inset:0;width:min(540px,calc(100% - 32px));height:fit-content;max-height:calc(100dvh - 40px);margin:auto;padding:0;overflow:auto;border:0;border-radius:28px;background:#fff;color:#20262e;box-shadow:0 28px 45px -12px #1b244026;}
@@ -84,7 +83,6 @@
 @media(max-width:767px) and (max-height:760px){#report-section[data-mode='live'] #report-minimap{height:160px;}#report-section[data-mode='live'] .report-step summary{min-height:48px;}#report-section[data-mode='live'] .report-submit-area{margin-top:16px;}}
 @media(prefers-reduced-motion:reduce){.liquid-menu-grid,.liquid-trigger img,.report-step summary img{transition:none;}#report-section *,#report-modal *{animation:none !important;}}
 
-/* Keep the reference's single surface and quiet, inset form fields. */
 #report-section{width:min(420px,calc(100% - 32px));border-radius:22px;isolation:isolate;contain:layout;scrollbar-gutter:stable;overflow-anchor:none;}
 #report-section .report-heading{font-size:21px;font-weight:600;line-height:1.3;letter-spacing:-.55px;}
 #report-section .report-eyebrow{font-size:9px;letter-spacing:.9px;margin-bottom:8px;}
@@ -118,7 +116,6 @@
 #report-section[data-report-motion] .liquid-trigger img,#report-section[data-report-motion] .report-step summary img{transition:transform .32s cubic-bezier(.16,1,.3,1);}
 #report-section::backdrop,#report-modal::backdrop{animation:report-backdrop-in .24s ease-out both;}
 #report-section[data-closing]::backdrop,#report-modal[data-closing]::backdrop{animation:report-backdrop-out .18s ease-in both;}
-/* Covered map decorations resume automatically when the dialogs close. */
 body:has(#report-section[open],#report-modal[open]) #map *{animation-play-state:paused!important;}
 [data-theme='dark'] #report-section:not([data-report-motion]){--report-field:#23334b;}
 [data-theme='dark'] #report-section:not([data-report-motion]) :is(.form-label,.report-step summary){color:#c9d5e6;}
@@ -130,7 +127,6 @@ body:has(#report-section[open],#report-modal[open]) #map *{animation-play-state:
 @media(max-width:767px){#report-section{width:min(420px,calc(100% - 28px));}#report-section .report-section-inner{padding:24px 20px;}#report-section .report-heading{font-size:20px;}}
 @media(prefers-reduced-motion:reduce){#report-section::backdrop,#report-modal::backdrop{animation:none;}}
 
-/* Reporting dialogs use a light surface in either map theme. */
 :is(#report-section,#report-modal)[data-report-motion]{--report-field:#f2f3f6;--text-primary:#202124;--text-secondary:#46515d;--text-muted:#626a77;--text-on-light:#202124;--text-on-light-2:#46515d;--risk-heavy-bg:#fee2e2;--risk-heavy-ink:#a51d29;background:#fff;color:#202124;--font-body:var(--font-report);--font-display:var(--font-report);--font-mono:var(--font-report);font-family:var(--font-report);box-shadow:0 18px 36px -12px #27334824;}
 #report-section[data-report-motion]{width:min(380px,calc(100% - 28px));border-radius:20px;}
 #report-section[data-report-motion] .report-section-inner{padding:24px;}
@@ -159,7 +155,6 @@ body:has(#report-section[open],#report-modal[open]) #map *{animation-play-state:
 #report-modal[data-report-motion] :is(.responder-card,.contact-copy-number,#modal-ai-score-box){background:#f2f3f6;color:#3d4654;border-color:#e7e9ef;}
 @media(max-width:767px){#report-section[data-report-motion] .report-step :is(.form-input,.form-select,.form-textarea){font-size:16px;}#report-section[data-report-motion] .report-section-inner{padding:22px;}}
 
-/* Each answer has its own fold. Future fields stay hidden, including optionals. */
 #report-section .report-steps{border:0;padding:0;margin:0;min-width:0;}
 #report-section[data-report-motion] [data-report-step]{margin-top:10px;}
 #report-section[data-report-motion] [data-report-step]>summary{min-height:42px;}
@@ -175,3 +170,50 @@ body:has(#report-section[open],#report-modal[open]) #map *{animation-play-state:
 #report-minimap .report-map-zoom a{width:44px!important;height:44px!important;line-height:44px!important;}
 #report-minimap .report-map-zoom a.leaflet-disabled{color:#b2b7c0!important;}
 #report-minimap .report-map-zoom a:focus-visible{outline:2px solid #007aff;outline-offset:-3px;}
+
+#report-section[data-report-motion]{--report-peek-height:112px;padding-top:var(--report-peek-height);background:transparent;box-shadow:none;border-radius:0;}
+#report-section[data-layout-motion]{overflow:hidden;}
+#report-section[data-report-motion] .report-section-inner{position:relative;isolation:isolate;background:#fff;border-radius:20px;}
+.report-ember-peek{position:absolute;z-index:-1;bottom:100%;left:calc(50% - 78px);width:156px;height:112px;overflow:hidden;pointer-events:none;}
+#report-ember{width:156px;height:187px;}
+#report-ember :is(.ember-tail,.ember-leg,.ember-arm){visibility:hidden;}
+#report-section .report-section-inner::before,#report-section .report-section-inner::after{content:'';position:absolute;top:-5px;width:24px;height:14px;border-radius:12px 12px 9px 9px;background:#fa963f;pointer-events:none;}
+#report-section .report-section-inner::before{left:calc(50% - 56px);transform:rotate(-6deg);}
+#report-section .report-section-inner::after{right:calc(50% - 56px);transform:rotate(6deg);}
+#report-modal .success-ember-face{width:104px;height:108px;overflow:hidden;}
+#report-modal .success-check{position:absolute;left:calc(50% + 25px);top:96px;width:32px;height:32px;z-index:1;}
+#report-modal .success-check svg{width:17px;height:14px;}
+#report-section :is(.form-input,.form-select,.form-textarea):focus{box-shadow:none;border-color:#b6c0cf;}
+#report-section :is(.form-input,.form-select,.form-textarea):focus-visible{outline:2px solid #0969da;outline-offset:2px;}
+@media(max-width:767px),(max-height:620px){
+ #report-section[data-report-motion]{--report-peek-height:86px;}
+ .report-ember-peek{left:calc(50% - 60px);width:120px;height:86px;}
+ #report-ember{width:120px;height:144px;}
+ #report-section .report-section-inner::before{left:calc(50% - 44px);}
+ #report-section .report-section-inner::after{right:calc(50% - 44px);}
+}
+
+.report-custom-observation:not([hidden]){display:grid;gap:6px;margin-top:12px;font-size:12px;}
+#report-section .report-custom-observation textarea{width:100%;padding:10px 12px;resize:vertical;}
+
+#report-section .barangay-options {
+    position:relative;
+    max-height:min(250px, 34dvh);
+    overflow-y:auto;
+    overscroll-behavior-y:contain;
+    scrollbar-gutter:stable;
+    border:0;
+    border-radius:11px;
+}
+#report-section .barangay-options:focus-visible {outline:2px solid #88bfff;outline-offset:-2px;}
+.barangay-options [role="option"] {
+    padding:9px 12px;
+    border-radius:8px;
+    font-size:13px;
+    cursor:pointer;
+    transition:background-color .15s ease;
+}
+.barangay-options [role="option"]:is(:hover,[aria-selected="true"]),
+.barangay-options:focus-visible [data-active] {background:color-mix(in srgb, var(--report-blue) 12%, var(--report-field));}
+[data-theme="dark"] .barangay-options [role="option"] {color:var(--text-on-light);}
+@media (prefers-reduced-motion:reduce) {.barangay-options [role="option"] {transition:none;}}

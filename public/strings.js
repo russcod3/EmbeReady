@@ -1,20 +1,7 @@
-/**
- * public/strings.js
- * ─────────────────────────────────────────────────────────────────────────────
- * All user-facing UI strings for EmbeReady.
- * Shared English and Tagalog interface copy. Reported observations and saved
- * assessment prose remain in their original language.
- *
- * Usage (app.js):
- *   import S from './strings.js';
- *   element.textContent = S.landing.title;
- *
- * ─────────────────────────────────────────────────────────────────────────────
- */
+/* Shared English and Tagalog UI copy; submitted observations and saved assessments retain their original language. */
 
 const EN_STRINGS = {
 
-    // ── App identity ─────────────────────────────────────────────────────────
     app: {
         name:           'EmbeReady',
         tagline:        'Community Fire Hazard & Risk Map',
@@ -23,10 +10,9 @@ const EN_STRINGS = {
         demoBadge:      'DEMO DATA',
         liveBadge:      'LIVE',
         aiLabel:        'AI-generated',
-        pendingLabel:   'Awaiting Gemini'
+        pendingLabel:   'Awaiting Qwen'
     },
 
-    // ── Landing / Search ──────────────────────────────────────────────────────
     landing: {
         eyebrow:        'Batangas City Fire Hazard Watch',
         title:          'Find fire hazards\nin your area.',
@@ -40,7 +26,6 @@ const EN_STRINGS = {
         offlineFallback:'Network unavailable — searching local database.',
     },
 
-    // ── Map & filters ─────────────────────────────────────────────────────────
     map: {
         legendTitle:    'Risk Level',
         low:            'Low',
@@ -90,7 +75,6 @@ const EN_STRINGS = {
         progressError: 'Could not check assessment progress',
     },
 
-    // ── Detail drawer ─────────────────────────────────────────────────────────
     drawer: {
         verification: { verified: 'Verified', unverified: 'Unverified' },
         closeBtn:       'Close',
@@ -124,15 +108,16 @@ const EN_STRINGS = {
         scoreLabel:     'Risk score',
         factorScore:    (score, max) => `${score} / ${max}`,
         engineAI:       'AI-generated assessment',
-        enginePending:  'Gemini assessment unavailable',
+        enginePending:  'Qwen assessment unavailable',
         preSeeded:      'Pre-seeded assessment',
-        gemini:         'Assessed by Gemini',
+        qwen:         'Assessed by Qwen',
         guidance:       'General safety guidance',
-        geminiGuidance: 'Gemini guidance',
+        qwenGuidance: 'Qwen guidance',
         locationTitle:  'Location & Description',
         classification:'Classification',
         coordinates:   'Coordinates',
         photoUnavailable:'Photo not yet available',
+        noPhotoUploaded:'No photo uploaded',
         photoHint:      'The site owner can add a photo here.',
         preparedness:   'Recommended precautions',
         whatToDo:'What to do', whatNotToDo:'What not to do', emergencyInstructions:'Emergency instructions in case of fire',
@@ -145,13 +130,24 @@ const EN_STRINGS = {
         confidence:     'confidence',
         reporterSelected:'Reporter-selected',
         unavailable:    'Assessment unavailable',
-        assessing:      'Gemini is assessing this hazard',
+        assessing:      'Qwen is assessing this hazard',
         liveReported:   'Live fire reported',
         liveHelp:       'Use the responder contacts below to call for help.',
-        retryHelp:      'The report is saved. Retry assessment from the map controls. No generated score is available.',
+        awaitingAdmin: 'Awaiting admin assessment',
+        awaitingVerification: 'Awaiting admin verification',
+        retryHelp: 'The report is saved. An administrator must verify it before requesting an AI assessment.',
+        tryAssessment:'Try assessment',assessmentStarting:'Assessment in progress…',
+        assessmentNotOwner:'Use the browser that submitted this report to try its assessment.',
+        assessmentUnavailable:'Assessments are temporarily unavailable.',
+        assessmentProviderBusy:'Qwen is temporarily busy. Your report is saved.',
+        assessmentRetryIn:time=>`Try again in ${time}.`,assessmentChecking:'Checking if you can try again…',
+        assessmentAttemptLimit:'This report has reached its assessment attempt limit.',
+        assessmentDailyLimit:'The daily assessment request limit has been reached. Try again later.',
+        assessmentQueueFull:'Assessments are busy. Try again shortly.',
+        assessmentRequestFailed:'The assessment could not be started. Try again.',
+        assessmentRefresh:'Assessment requested. Refresh the report to check its progress.',
         assessingHelp:  'The risk breakdown and precautions will appear here automatically. You can keep exploring the map.',
         disclaimer:     'Prioritisation index · not a probability of fire.',
-        rangeNote:      'Estimated range reflects missing observations.',
         immediate:      'Immediate attention recommended.',
         unknown:        'Still unknown',
         noSteps:        'No instructions recorded for this phase.',
@@ -162,7 +158,6 @@ const EN_STRINGS = {
         loadFailed:     'Failed to load hazard',
     },
 
-    // ── Report form ───────────────────────────────────────────────────────────
     report: {
         sectionTitle:   'Report a Hazard or Risk',
         sectionSub:     'All reports appear on the map after submission. No login required.',
@@ -198,7 +193,6 @@ const EN_STRINGS = {
         closeModal:     'Close',
     },
 
-    // ── Category labels ───────────────────────────────────────────────────────
     categories: {
         faulty_wiring:       'Faulty / Overloaded Wiring',
         lpg_storage:         'LPG / Gas Storage',
@@ -211,7 +205,6 @@ const EN_STRINGS = {
         other:               'Other'
     },
 
-    // ── Status labels ─────────────────────────────────────────────────────────
     statuses: {
         potential:  'Potential Hazard',
         active:     'Active Fire',
@@ -219,7 +212,6 @@ const EN_STRINGS = {
         resolved:   'Resolved'
     },
 
-    // ── Error messages ────────────────────────────────────────────────────────
     errors: {
         networkError:   'Unable to connect to the server. Check your connection.',
         serverError:    'Server error. Please try again.',
@@ -233,16 +225,27 @@ const EN_STRINGS = {
         unknown: 'Unknown', more: 'More observations needed', contribution: 'Contribution to overall risk',
         outOf: n => `out of ${n}`, unscored: 'Not scored · evidence missing',
         points: (score, max) => `${score} / ${max} points · ${Math.round(score / max * 100)}% of this factor’s maximum`,
-        labels: { ignition_sources:'Ignition', fuel_combustibles:'Combustible materials', proximity_to_people:'People exposed', structure_material:'Fire spread', escape_routes:'Escape routes', truck_access:'Responder access', fire_history:'Fire history', weather_seasonal:'Environment', human_behavior:'Unsafe practices', safeguards:'Safety measures' }
+        labels: { ignition_sources:'Ignition sources', fuel_combustibles:'Combustibles', proximity_to_people:'People exposed (estimate)', structure_material:'Fire spread', escape_routes:'Escape routes', truck_access:'Responder access', fire_history:'Fire history', weather_seasonal:'Environment', human_behavior:'Unsafe practices', safeguards:'Safety measures' }
     },
     welcome: {
         eyebrow: 'A safer community starts with us', heading: 'Welcome to', accent: 'EmbeReady.',
         intro: 'I’m Ember, your fire safety companion. Explore nearby fire hazards, understand the risks, and help keep Batangas City informed.',
-        features: ['Community reports', 'Gemini risk insights', 'No account needed'],
+        features: ['Community reports', 'Qwen risk insights', 'No account needed'],
         search: 'Jump to a barangay or landmark', greeting: 'Hi! I’m Ember.',
         explore: 'Go to the fire hazard map', note: 'Explore. Report. Be ready.',
         pauseMotion: 'Pause animations', resumeMotion: 'Play animations',
         madeFor: 'Made for Batangas City', footer: 'Local awareness. Shared preparedness.'
+    },
+    entryNotice: {
+        title: 'Help keep our community informed',
+        body: 'Please report responsibly. Provide accurate locations, describe what you actually observed, and indicate when a detail is uncertain. Never submit fabricated incidents, misleading photos, or false emergency reports.',
+        law: 'Please comply with Philippine law. Article 154(1) of the Revised Penal Code, as amended by Section 18 of Republic Act No. 10951, penalizes publishing false news that may endanger public order or damage the interests or credit of the State.',
+        readLaw: 'Read the provision',
+        policy: 'Please read our Terms of Use and Privacy Policy to understand how to use EmbeReady responsibly and how reports, photos, locations, and browser data are handled.',
+        readPolicy: 'Read the Terms of Use and Privacy Policy',
+        acknowledgement: 'I understand my responsibility to report honestly and comply with applicable Philippine law.',
+        policyAcknowledgement: 'I have read and agree to the Terms of Use and Privacy Policy.',
+        back: 'Back', continue: 'Continue to EmbeReady'
     },
     help: { faq: 'FAQ', title: 'Frequently asked questions', close: 'Close FAQ', language: 'Language' }
 };
@@ -255,7 +258,7 @@ EN_STRINGS.ember = { greeting:'Hi, I’m Ember.', idle:'Tap a map marker to expl
 // https://www.tagaloglang.com/ipakita/
 const TL_STRINGS = {
     ...EN_STRINGS,
-    app: { ...EN_STRINGS.app, tagline:'Mapa ng panganib sa sunog sa komunidad', pendingLabel:'Naghihintay sa Gemini' },
+    app: { ...EN_STRINGS.app, tagline:'Mapa ng panganib sa sunog sa komunidad', pendingLabel:'Naghihintay sa Qwen' },
     landing: { ...EN_STRINGS.landing, searchBtn:'Hanapin', inputPlaceholder:'Hanapin ang barangay, kalye, o palatandaan…', noResultsMsg:'Walang nahanap. Subukan ang pangalan ng barangay o palatandaan.', outOfBoundsMsg:'Batangas City pa lamang ang sakop ng EmbeReady.' },
     map: {
         ...EN_STRINGS.map,
@@ -281,16 +284,28 @@ const TL_STRINGS = {
         closeBtn:'Isara', barangayLabel:'Barangay', addressLabel:'Tirahan', categoryLabel:'Uri ng panganib', descLabel:'Paglalarawan',
         historyTitle:'Kasaysayan ng sunog sa lokasyong ito', noHistory:'Walang tala ng insidente para sa ulat na ito.', contactsTitle:'Mga contact sa emergency', localAuthority:'Lokal na awtoridad', firePolice:'Mga istasyon ng bumbero at pulis', medical:'Medikal', noContacts:'Walang nakalistang contact para sa pangkat na ito.', unnamedContact:'Contact',
         tabBefore:'Bago', tabDuring:'Habang', tabAfter:'Pagkatapos', tabEvacuation:'Paglikas', tabProhibited:'Mga hindi dapat gawin',
-        placeholderWarn:'Hindi pa nakatakda ang contact number', preSeeded:'Nakahandang pagsusuri', gemini:'Sinuri ng Gemini', guidance:'Gabay sa paghahanda', geminiGuidance:'Gabay mula sa Gemini',
+        placeholderWarn:'Hindi pa nakatakda ang contact number', preSeeded:'Nakahandang pagsusuri', qwen:'Sinuri ng Qwen', guidance:'Gabay sa paghahanda', qwenGuidance:'Gabay mula sa Qwen',
         confidenceHigh:'Mataas na kumpiyansa', confidenceMed:'Katamtamang kumpiyansa', confidenceLow:'Mababang kumpiyansa',
-        locationTitle:'Lokasyon at paglalarawan', classification:'Klasipikasyon', coordinates:'Mga coordinate', photoUnavailable:'Wala pang larawan', photoHint:'Maaaring magdagdag ng larawan dito ang may-ari ng lugar.',
+        locationTitle:'Lokasyon at paglalarawan', classification:'Klasipikasyon', coordinates:'Mga coordinate', photoUnavailable:'Wala pang larawan', noPhotoUploaded:'Walang larawang na-upload', photoHint:'Maaaring magdagdag ng larawan dito ang may-ari ng lugar.',
         preparedness:'Mga inirerekomendang pag-iingat', whatToDo:'Mga dapat gawin', whatNotToDo:'Mga hindi dapat gawin', emergencyInstructions:'Mga tagubilin kapag may sunog', precautionTiming:'Kung may sunog, sundin agad ang mga tagubiling pang-emergency. Maghintay ng pahintulot na ligtas na ang lugar bago gumawa ng pag-iwas o pagkukumpuni.', listedEvacuationSite:'Nakalistang lugar ng paglikas', confirmEvacuationSite:'Kumpirmahin sa lokal na awtoridad ang lokasyon, pagbubukas at ligtas na daan. Hindi patunay ang listahang ito na bukas ang silungan o ligtas ang ruta.', context:'Konteksto ng barangay', evacuationSite:'Itinalagang lugar ng paglikas',
         moreEvidence:'Kailangan pa ng ebidensiya', risk:'na panganib', confidence:'na kumpiyansa', reporterSelected:'Pinili ng nag-ulat',
-        unavailable:'Hindi magamit ang pagsusuri', assessing:'Sinusuri ng Gemini ang panganib na ito', liveReported:'May iniulat na kasalukuyang sunog',
+        unavailable:'Hindi magamit ang pagsusuri', assessing:'Sinusuri ng Qwen ang panganib na ito', liveReported:'May iniulat na kasalukuyang sunog',
         liveHelp:'Gamitin ang mga contact sa ibaba upang tumawag para sa tulong.',
-        retryHelp:'Na-save ang ulat. Subukan muli ang pagsusuri mula sa mga kontrol ng mapa. Wala pang nabuong score.',
+        awaitingAdmin:'Naghihintay ng pagsusuri ng admin',
+        awaitingVerification:'Naghihintay ng beripikasyon ng admin',
+        retryHelp:'Na-save ang ulat. Kailangang beripikahin muna ito ng admin bago humiling ng pagsusuri ng AI.',
+        tryAssessment:'Subukan ang pagsusuri',assessmentStarting:'Isinasagawa ang pagsusuri…',
+        assessmentNotOwner:'Gamitin ang browser kung saan isinumite ang ulat upang subukan ang pagsusuri nito.',
+        assessmentUnavailable:'Pansamantalang hindi magamit ang pagsusuri.',
+        assessmentProviderBusy:'Pansamantalang abala ang Qwen. Naka-save ang iyong ulat.',
+        assessmentRetryIn:time=>`Subukan muli pagkalipas ng ${time}.`,assessmentChecking:'Tinitingnan kung maaari nang subukang muli…',
+        assessmentAttemptLimit:'Naabot na ng ulat na ito ang limitasyon ng mga pagsubok sa pagsusuri.',
+        assessmentDailyLimit:'Naabot na ang pang-araw-araw na limitasyon ng pagsusuri. Subukan muli mamaya.',
+        assessmentQueueFull:'Abala ang pagsusuri. Subukan muli sa ilang sandali.',
+        assessmentRequestFailed:'Hindi masimulan ang pagsusuri. Subukan muli.',
+        assessmentRefresh:'Hiniling na ang pagsusuri. I-refresh ang ulat upang tingnan ang progreso.',
         assessingHelp:'Lalabas dito ang pagsusuri at mga pag-iingat kapag handa na. Maaari mo munang tingnan ang mapa.',
-        disclaimer:'Batayan ng pagbibigay-prayoridad · hindi posibilidad ng sunog.', rangeNote:'Ipinapakita ng saklaw ang kakulangan ng mga obserbasyon.',
+        disclaimer:'Batayan ng pagbibigay-prayoridad · hindi posibilidad ng sunog.',
         immediate:'Inirerekomenda ang agarang aksiyon.', unknown:'Hindi pa alam', noSteps:'Walang nakatalang tagubilin para sa bahaging ito.', call:'Tumawag', unconfigured:'Hindi pa nakatakda',
         loading:'Kinukuha ang ulat…', preparing:'Inihahanda ang mga detalye ng ulat', loadFailed:'Hindi makuha ang ulat'
     },
@@ -300,9 +315,20 @@ const TL_STRINGS = {
     factors: {
         ...EN_STRINGS.factors, title:'Batayan ng score', cards:'Mga salik ng panganib', factor:'Salik', next:'Susunod na salik', previous:'Nakaraang salik', show:'Ipakita', unknown:'Hindi alam', more:'Kailangan pa ng obserbasyon', contribution:'Ambag sa kabuuang panganib', outOf:n => `mula sa ${n}`, unscored:'Walang score · kulang ang ebidensiya',
         points:(score,max) => `${score} / ${max} puntos · ${Math.round(score/max*100)}% ng pinakamataas para sa salik na ito`,
-        labels:{ ignition_sources:'Pinagmumulan ng apoy', fuel_combustibles:'Mga madaling masunog', proximity_to_people:'Mga taong maaaring maapektuhan', structure_material:'Pagkalat ng apoy', escape_routes:'Mga daan palabas', truck_access:'Daan para sa mga responder', fire_history:'Kasaysayan ng sunog', weather_seasonal:'Kapaligiran', human_behavior:'Hindi ligtas na gawain', safeguards:'Mga hakbang sa kaligtasan' }
+        labels:{ ignition_sources:'Pinagmumulan ng apoy', fuel_combustibles:'Mga madaling masunog', proximity_to_people:'Tantya ng mga taong maaaring maapektuhan', structure_material:'Pagkalat ng apoy', escape_routes:'Mga daan palabas', truck_access:'Daan para sa mga responder', fire_history:'Kasaysayan ng sunog', weather_seasonal:'Kapaligiran', human_behavior:'Hindi ligtas na gawain', safeguards:'Mga hakbang sa kaligtasan' }
     },
-    welcome: { eyebrow:'Nagsisimula sa atin ang mas ligtas na komunidad', heading:'Maligayang pagdating sa', accent:'EmbeReady.', intro:'Ako si Ember, ang iyong kasama sa kaligtasan sa sunog. Tingnan ang mga kalapit na panganib, unawain ang mga risk, at tulungang manatiling may kaalaman ang Batangas City.', features:['Mga ulat ng komunidad','Pagsusuri ng Gemini','Hindi kailangan ng account'], search:'Pumunta sa barangay o palatandaan', greeting:'Kumusta! Ako si Ember.', explore:'Pumunta sa mapa ng panganib sa sunog', note:'Tuklasin. Mag-ulat. Maghanda.', madeFor:'Para sa Batangas City', footer:'Kaalaman sa komunidad. Sama-samang paghahanda.' },
+    welcome: { eyebrow:'Nagsisimula sa atin ang mas ligtas na komunidad', heading:'Maligayang pagdating sa', accent:'EmbeReady.', intro:'Ako si Ember, ang iyong kasama sa kaligtasan sa sunog. Tingnan ang mga kalapit na panganib, unawain ang mga risk, at tulungang manatiling may kaalaman ang Batangas City.', features:['Mga ulat ng komunidad','Pagsusuri ng Qwen','Hindi kailangan ng account'], search:'Pumunta sa barangay o palatandaan', greeting:'Kumusta! Ako si Ember.', explore:'Pumunta sa mapa ng panganib sa sunog', note:'Tuklasin. Mag-ulat. Maghanda.', madeFor:'Para sa Batangas City', footer:'Kaalaman sa komunidad. Sama-samang paghahanda.' },
+    entryNotice: {
+        title: 'Tulungang manatiling may kaalaman ang ating komunidad',
+        body: 'Maging responsable sa pag-uulat. Ibigay ang tamang lokasyon, ilarawan ang aktuwal mong naobserbahan, at sabihin kung may detalyeng hindi ka tiyak. Huwag magsumite ng gawa-gawang insidente, mapanlinlang na larawan, o maling ulat ng emerhensiya.',
+        law: 'Sundin ang batas ng Pilipinas. Pinarurusahan ng Artikulo 154(1) ng Revised Penal Code, na inamyendahan ng Seksyon 18 ng Republic Act No. 10951, ang paglalathala ng maling balita na maaaring magsapanganib sa kaayusang pampubliko o makapinsala sa interes o kredito ng Estado.',
+        readLaw: 'Basahin ang probisyon',
+        policy: 'Basahin ang aming Mga Tuntunin ng Paggamit at Patakaran sa Privacy upang maunawaan ang responsableng paggamit ng EmbeReady at kung paano pinangangasiwaan ang mga ulat, larawan, lokasyon, at datos ng browser.',
+        readPolicy: 'Basahin ang Mga Tuntunin ng Paggamit at Patakaran sa Privacy',
+        acknowledgement: 'Nauunawaan ko ang aking responsibilidad na mag-ulat nang tapat at sumunod sa naaangkop na batas ng Pilipinas.',
+        policyAcknowledgement: 'Nabasa ko at sumasang-ayon ako sa Mga Tuntunin ng Paggamit at Patakaran sa Privacy.',
+        back: 'Bumalik', continue: 'Magpatuloy sa EmbeReady'
+    },
     help: { faq:'FAQ', title:'Mga madalas itanong', close:'Isara ang FAQ', language:'Wika' }
 };
 
@@ -317,23 +343,30 @@ EN_STRINGS.flow = {
     eyebrow:'Help your community', question:'What are you reporting?', intro:'Choose the risk level first. Then tell us what you noticed.',
     riskQuestion:'What risk level are you reporting?', chooseRisk:'Choose a risk level…',
     liveTitle:'Report a live fire', hazardTitle:'Report a fire hazard',
-    liveIntro:'Pin the fire, then open responder contacts.', hazardIntro:'Complete each field, then continue to the next.',
+    liveIntro:'Choose the barangay, pin the fire, and add a photo if you have one.', hazardIntro:'Complete each field, then continue to the next.',
     levels:{live_fire:'Live fire / emergency now',heavy:'High risk',moderate:'Moderate risk',low:'Low risk'},
-    levelHints:{live_fire:'Pin the fire, then open Alert.',heavy:'A serious hazard needing prompt attention.',moderate:'An unsafe condition that could worsen.',low:'A potential concern to inspect and prevent.'},
-    liveNoteTitle:'Location first. Contact help next.', liveNote:'You won’t be asked for a description or photos. Alert opens numbers to copy and call manually.',
+    levelHints:{live_fire:'Choose the barangay, pin the fire, then open Alert.',heavy:'A serious hazard needing prompt attention.',moderate:'An unsafe condition that could worsen.',low:'A potential concern to inspect and prevent.'},
+    liveNoteTitle:'Choose the barangay first.', liveNote:'Choose the barangay, then pin the fire. You can add a fire scene photo or skip it. Alert opens numbers to copy and call manually.',
     notice:'What did you notice?', details:'Hazard details', category:'Hazard category', chooseCategory:'Choose a category…', title:'Hazard title',
-    address:'Street or nearby landmark', description:'What can you see?', optional:'optional', photo:'Add a photo', photoOptional:'optional · hazards only',
+    address:'Street or nearby landmark', description:'What can you see?', optional:'optional', photo:'Add a photo', livePhoto:'Fire scene photo', choosePhoto:'Choose a report photo', chooseFirePhoto:'Choose a fire scene photo', photoOptional:'optional',
     addressPlaceholder:'Help others recognize the spot', descriptionPlaceholder:'Describe only what you can safely observe.',
-    photoPrompt:'Drop a photo or click to browse', photoHint:'JPG, PNG or WebP · up to 5 MB', observations:'More site observations', observationsHint:'Only add what you already know. Leave unknown conditions blank.',
-    structure:'Building materials and spacing', people:'People nearby', exits:'Escape routes', access:'Road and responder access', safeguards:'Existing safety measures',
-    where:'Where is it?', pin:'Pin a location', pinHint:'Tap the exact location on the map. Drag the pin to adjust it.', zoomIn:'Zoom in', zoomOut:'Zoom out', noPin:'No location pinned yet', pinned:'Location pinned', outside:'Outside Batangas City', correction:'optional correction', nearestOption:'Use nearest barangay to pin',
-    selectedBarangay:name=>`Selected barangay: ${name}`, nearestBarangay:name=>`Nearest barangay: ${name}. This is a proximity suggestion, not a boundary check.`,
-    continue:'Continue', skip:'Skip', skipped:'Skipped', addObservations:'Add observations', skipObservations:'Skip observations', submit:'Submit hazard report', alert:'Alert · view responder contacts', submitNote:'Your selected risk is saved. Gemini assesses the observations independently.', liveSubmitNote:'Saves your pinned location and opens contacts to copy and call manually.',
-    errors:'Please check your report', chooseLevelError:'Choose the reported risk level first.', categoryError:'Choose a fire hazard category.', pinError:'Pin a location within Batangas City.', titleError:'Give the hazard a title between 5 and 180 characters.', photoSizeError:'Keep the photo under 5 MB.', photoTypeError:'Choose a JPG, PNG or WebP photo.', saveError:'The report could not be saved. Please retry.',
+    descriptionGuide:'Describe what you can see, such as building materials, people nearby, clear or blocked exits, and road access for responders. Leave out anything you don’t know.',
+    photoPrompt:'Drop a photo or click to browse', photoHint:'JPG, PNG or WebP · up to 5 MB',
+    chooseObservation:'Choose an observation…', otherObservation:'Other', describeObservation:'Describe what you saw',
+    observations:{
+        ignition_sources:{"label": "Ignition sources", "none_seen": "No ignition source seen", "possible": "Possible heat source, damaged wiring or gas leak", "active_signs": "Sparks, flames or glowing embers seen", "unknown": "Not sure / could not observe"},
+        fuel_combustibles:{"label": "Combustibles", "none_seen": "No combustible materials seen", "limited": "Some dry brush, paper, wood or rubbish nearby", "substantial": "Large amounts of combustibles or flammable liquids / gas nearby", "unknown": "Not sure / could not observe"},
+        proximity_to_people:{"label": "People exposed (estimate)", "none_seen": "No people seen nearby", "one_to_five": "About 1–5 people nearby", "six_to_twenty": "About 6–20 people nearby", "over_twenty": "More than 20 people nearby", "unknown": "Not sure / cannot estimate"},
+        truck_access:{"label": "Responder access", "clear": "Road appears wide and clear", "limited": "Road appears narrow, steep or partly blocked", "blocked": "Access appears blocked or footpath only", "unknown": "Not sure / could not observe"},
+    },
+    where:'Where is it?', pin:'Pin a location', pinHint:'Tap the exact location on the map. Drag the pin to adjust it.', zoomIn:'Zoom in', zoomOut:'Zoom out', noPin:'No location pinned yet', pinned:'Location pinned', outside:'Outside Batangas City', chooseBarangay:'Select a barangay…', barangayHint:'Choose the barangay where the hazard is located.',
+    selectedBarangay:name=>`Selected barangay: ${name}`,
+    continue:'Continue', skip:'Skip', skipped:'Skipped', submit:'Submit hazard report', alert:'Alert · view responder contacts', submitNote:'Your selected risk is saved. The assessment uses your observations.', liveSubmitNote:'Saves your pinned location, selected barangay and optional photo, then opens contacts to copy and call manually.',
+    errors:'Please check your report', chooseLevelError:'Choose the reported risk level first.', categoryError:'Choose a fire hazard category.', barangayError:'Select a barangay from the list.', pinError:'Pin a location within Batangas City.', titleError:'Give the hazard a title between 5 and 180 characters.', photoSizeError:'Keep the photo under 5 MB.', photoTypeError:'Choose a JPG, PNG or WebP photo.', saveError:'The report could not be saved. Please retry.',
     savingLocation:'Saving location…', savingReport:'Saving report…', saved:'Report saved', responders:'Contact responders', savingPin:'Saving your pinned location…', notSaved:'Location not saved',
     contactsIntro:'Copy a number and call manually. Opening this panel does not send an alert or place a call.', back:'Back to the map',
     liveSaving:'Your contacts are ready. Copy a number below to call manually.', liveSaved:'Live fire location saved. Use the contacts below to call manually.',
-    assessing:'Report saved. Gemini is assessing your observations in the background. Your selected risk is shown until assessment completes.', unavailable:'Report saved. Gemini is unavailable; your selected risk remains labelled as reporter-selected.',
+    assessing:'Report saved. Qwen is assessing your observations in the background. Your selected risk is shown until assessment completes.', unavailable:'Report saved. An administrator must verify it before requesting an AI assessment. Your selected risk remains labelled as reporter-selected.',
     contactSaveError:'The report could not be saved. Contacts remain available to copy and call manually.',
     contactUnavailable:'Hotline unavailable',
     sampleContact:'Sample contact', sampleNote:'Sample number for demonstration. Replace with a verified number before real use.', nearestPin:'nearest to pin', copy:'Copy', copied:'Copied', sampleCopied:'Sample number copied. This is not an operational emergency contact.', copiedNote:'Number copied. Call manually to contact responders.', selectCopy:'The number is selected. Use Copy on your device.'
@@ -341,23 +374,104 @@ EN_STRINGS.flow = {
 TL_STRINGS.flow = {
     eyebrow:'Tumulong sa iyong komunidad', question:'Ano ang iyong iuulat?', intro:'Piliin muna ang antas ng panganib. Pagkatapos, ilahad ang iyong napansin.',
     riskQuestion:'Anong antas ng panganib ang iyong iuulat?', chooseRisk:'Pumili ng antas ng panganib…',
-    liveTitle:'Mag-ulat ng kasalukuyang sunog', hazardTitle:'Mag-ulat ng panganib sa sunog', liveIntro:'I-pin ang sunog, pagkatapos ay buksan ang mga contact ng responder.', hazardIntro:'Sagutan ang bawat tanong, pagkatapos ay magpatuloy.',
+    liveTitle:'Mag-ulat ng kasalukuyang sunog', hazardTitle:'Mag-ulat ng panganib sa sunog', liveIntro:'Piliin ang barangay, i-pin ang lokasyon ng sunog, at magdagdag ng larawan kung nais.', hazardIntro:'Sagutan ang bawat tanong, pagkatapos ay magpatuloy.',
     levels:{live_fire:'May sunog / emergency ngayon',heavy:'Mataas na panganib',moderate:'Katamtamang panganib',low:'Mababang panganib'},
-    levelHints:{live_fire:'I-pin ang sunog, pagkatapos ay buksan ang Alert.',heavy:'Malubhang panganib na nangangailangan ng agarang pansin.',moderate:'Hindi ligtas na kondisyon na maaaring lumala.',low:'Posibleng panganib na dapat suriin at pigilan.'},
-    liveNoteTitle:'Lokasyon muna. Kontakin ang tulong pagkatapos.', liveNote:'Hindi hihingi ng paglalarawan o larawan. Binubuksan ng Alert ang mga numero upang ikaw ang kumopya at tumawag.',
-    notice:'Ano ang iyong napansin?', details:'Mga detalye ng panganib', category:'Uri ng panganib', chooseCategory:'Pumili ng uri…', title:'Pamagat ng panganib', address:'Kalye o malapit na palatandaan', description:'Ano ang iyong nakikita?', optional:'opsiyonal', photo:'Magdagdag ng larawan', photoOptional:'opsiyonal · para sa panganib lamang',
+    levelHints:{live_fire:'Piliin ang barangay, i-pin ang lokasyon ng sunog, at buksan ang Alert.',heavy:'Malubhang panganib na nangangailangan ng agarang pansin.',moderate:'Hindi ligtas na kondisyon na maaaring lumala.',low:'Posibleng panganib na dapat suriin at pigilan.'},
+    liveNoteTitle:'Piliin muna ang barangay.', liveNote:'Piliin ang barangay, pagkatapos ay i-pin ang lokasyon ng sunog. Maaaring magdagdag ng larawan ng sunog o laktawan ito. Binubuksan ng Alert ang mga numero upang ikaw ang kumopya at tumawag.',
+    notice:'Ano ang iyong napansin?', details:'Mga detalye ng panganib', category:'Uri ng panganib', chooseCategory:'Pumili ng uri…', title:'Pamagat ng panganib', address:'Kalye o malapit na palatandaan', description:'Ano ang iyong nakikita?', optional:'opsiyonal', photo:'Magdagdag ng larawan', livePhoto:'Larawan ng sunog', choosePhoto:'Pumili ng larawan para sa ulat', chooseFirePhoto:'Pumili ng larawan ng sunog', photoOptional:'opsiyonal',
     addressPlaceholder:'Tulungan ang iba na matukoy ang lugar', descriptionPlaceholder:'Ilarawan lamang ang ligtas mong naoobserbahan.',
-    photoPrompt:'Mag-drop ng larawan o pindutin upang pumili', photoHint:'JPG, PNG o WebP · hanggang 5 MB', observations:'Iba pang obserbasyon sa lugar', observationsHint:'Ilagay lamang ang alam mo na. Iwang blangko ang hindi alam.',
-    structure:'Materyales at pagitan ng mga gusali', people:'Mga tao sa paligid', exits:'Mga daan palabas', access:'Daan para sa mga responder', safeguards:'Mga kasalukuyang hakbang sa kaligtasan',
-    where:'Nasaan ito?', pin:'I-pin ang lokasyon', pinHint:'Pindutin ang eksaktong lokasyon sa mapa. I-drag ang pin upang ayusin ito.', zoomIn:'Palakihin ang mapa', zoomOut:'Paliitin ang mapa', noPin:'Wala pang naka-pin na lokasyon', pinned:'Naka-pin na ang lokasyon', outside:'Nasa labas ng Batangas City', correction:'opsiyonal na pagwawasto', nearestOption:'Gamitin ang pinakamalapit na barangay sa pin',
-    selectedBarangay:name=>`Piniling barangay: ${name}`, nearestBarangay:name=>`Pinakamalapit na barangay: ${name}. Mungkahi ito batay sa lapit, hindi pagsusuri ng hangganan.`,
-    continue:'Magpatuloy', skip:'Laktawan', skipped:'Nilaktawan', addObservations:'Magdagdag ng obserbasyon', skipObservations:'Laktawan ang mga obserbasyon', submit:'Isumite ang ulat ng panganib', alert:'Alert · tingnan ang mga contact', submitNote:'Na-save ang pinili mong antas. Hiwalay na sinusuri ng Gemini ang mga obserbasyon.', liveSubmitNote:'Sine-save ang naka-pin na lokasyon at binubuksan ang mga contact upang ikaw ang kumopya at tumawag.',
-    errors:'Pakisuri ang iyong ulat', chooseLevelError:'Piliin muna ang antas ng panganib.', categoryError:'Pumili ng uri ng panganib sa sunog.', pinError:'I-pin ang lokasyon sa loob ng Batangas City.', titleError:'Maglagay ng pamagat na may 5 hanggang 180 character.', photoSizeError:'Panatilihing mas mababa sa 5 MB ang larawan.', photoTypeError:'Pumili ng JPG, PNG o WebP na larawan.', saveError:'Hindi ma-save ang ulat. Subukan muli.',
+    descriptionGuide:'Ilarawan ang nakikita mo, gaya ng materyales ng gusali, mga tao sa paligid, bukas o nakaharang na mga labasan, at daan para sa mga responder. Huwag isama ang hindi mo alam.',
+    photoPrompt:'Mag-drop ng larawan o pindutin upang pumili', photoHint:'JPG, PNG o WebP · hanggang 5 MB',
+    chooseObservation:'Pumili ng obserbasyon…', otherObservation:'Iba pa', describeObservation:'Ilarawan ang nakita mo',
+    observations:{
+        ignition_sources:{"label": "Pinagmumulan ng apoy", "none_seen": "Walang nakitang pinagmumulan ng apoy", "possible": "Posibleng may matinding init, sirang kable o tagas ng gas", "active_signs": "May nakitang kislap, apoy o nagbabagang baga", "unknown": "Hindi tiyak / hindi nakita"},
+        fuel_combustibles:{"label": "Mga materyales na madaling masunog", "none_seen": "Walang nakitang materyales na madaling masunog", "limited": "May tuyong halaman, papel, kahoy o basura sa malapit", "substantial": "Maraming madaling masunog na materyales o may nasusunog na likido o gas sa malapit", "unknown": "Hindi tiyak / hindi nakita"},
+        proximity_to_people:{"label": "Mga taong maaaring maapektuhan (tantya)", "none_seen": "Walang nakitang tao sa malapit", "one_to_five": "Humigit-kumulang 1–5 tao sa malapit", "six_to_twenty": "Humigit-kumulang 6–20 tao sa malapit", "over_twenty": "Mahigit 20 tao sa malapit", "unknown": "Hindi tiyak / hindi matantya"},
+        truck_access:{"label": "Daan para sa mga responder", "clear": "Mukhang maluwag at walang harang ang daan", "limited": "Mukhang makitid, matarik o bahagyang harang ang daan", "blocked": "Mukhang sarado ang daan o lakaran lamang ito", "unknown": "Hindi tiyak / hindi nakita"},
+    },
+    where:'Nasaan ito?', pin:'I-pin ang lokasyon', pinHint:'Pindutin ang eksaktong lokasyon sa mapa. I-drag ang pin upang ayusin ito.', zoomIn:'Palakihin ang mapa', zoomOut:'Paliitin ang mapa', noPin:'Wala pang naka-pin na lokasyon', pinned:'Naka-pin na ang lokasyon', outside:'Nasa labas ng Batangas City', chooseBarangay:'Pumili ng barangay…', barangayHint:'Piliin ang barangay kung saan naroon ang panganib.',
+    selectedBarangay:name=>`Piniling barangay: ${name}`,
+    continue:'Magpatuloy', skip:'Laktawan', skipped:'Nilaktawan', submit:'Isumite ang ulat ng panganib', alert:'Alert · tingnan ang mga contact', submitNote:'Na-save ang pinili mong antas. Ginagamit sa pagsusuri ang mga obserbasyon mo.', liveSubmitNote:'Sine-save ang naka-pin na lokasyon, piniling barangay at opsiyonal na larawan, at binubuksan ang mga contact upang ikaw ang kumopya at tumawag.',
+    errors:'Pakisuri ang iyong ulat', chooseLevelError:'Piliin muna ang antas ng panganib.', categoryError:'Pumili ng uri ng panganib sa sunog.', barangayError:'Pumili ng barangay mula sa listahan.', pinError:'I-pin ang lokasyon sa loob ng Batangas City.', titleError:'Maglagay ng pamagat na may 5 hanggang 180 character.', photoSizeError:'Panatilihing mas mababa sa 5 MB ang larawan.', photoTypeError:'Pumili ng JPG, PNG o WebP na larawan.', saveError:'Hindi ma-save ang ulat. Subukan muli.',
     savingLocation:'Sine-save ang lokasyon…', savingReport:'Sine-save ang ulat…', saved:'Na-save ang ulat', responders:'Kontakin ang mga responder', savingPin:'Sine-save ang naka-pin mong lokasyon…', notSaved:'Hindi na-save ang lokasyon',
     contactsIntro:'Kumopya ng numero at ikaw ang tumawag. Ang pagbukas ng panel ay hindi nagpapadala ng alert o tumatawag.', back:'Bumalik sa mapa', liveSaving:'Handa na ang mga contact. Kumopya ng numero sa ibaba at ikaw ang tumawag.', liveSaved:'Na-save ang lokasyon ng sunog. Gamitin ang mga contact sa ibaba upang ikaw ang tumawag.',
-    assessing:'Na-save ang ulat. Sinusuri ng Gemini ang mga obserbasyon. Ipinapakita muna ang pinili mong antas hanggang matapos ang pagsusuri.', unavailable:'Na-save ang ulat. Hindi magamit ang Gemini; may label pa rin ang pinili mong antas bilang pinili ng nag-ulat.', contactSaveError:'Hindi ma-save ang ulat. Maaari mo pa ring kopyahin ang mga contact at ikaw ang tumawag.',
+    assessing:'Na-save ang ulat. Sinusuri ng Qwen ang mga obserbasyon. Ipinapakita muna ang pinili mong antas hanggang matapos ang pagsusuri.', unavailable:'Na-save ang ulat. Kailangang beripikahin muna ito ng admin bago ang pagsusuri ng AI; may label pa rin ang pinili mong antas bilang pinili ng nag-ulat.', contactSaveError:'Hindi ma-save ang ulat. Maaari mo pa ring kopyahin ang mga contact at ikaw ang tumawag.',
     contactUnavailable:'Walang available na hotline',
     sampleContact:'Halimbawang contact', sampleNote:'Halimbawang numero para sa demo. Palitan ng beripikadong numero bago gamitin sa tunay na sitwasyon.', nearestPin:'pinakamalapit sa pin', copy:'Kopyahin', copied:'Nakopya', sampleCopied:'Nakopya ang halimbawang numero. Hindi ito gumaganang contact sa emergency.', copiedNote:'Nakopya ang numero. Ikaw ang tumawag upang makontak ang mga responder.', selectCopy:'Napili ang numero. Gamitin ang Copy sa iyong device.'
+};
+
+EN_STRINGS.legal = {
+    title: 'Terms of Use and Privacy Policy · EmbeReady',
+    heading: 'Terms of Use and Privacy Policy',
+    intro: 'Understand your responsibilities and how information is handled when you use EmbeReady. No public user account is required.',
+    navigation: 'Policy sections', termsTitle: 'Terms of Use', privacyTitle: 'Privacy Policy',
+    aboutTitle: '1. About EmbeReady',
+    about: 'EmbeReady supports community fire-hazard reporting and awareness in Batangas City, Philippines. You can view reported hazards, submit observations, and read preparedness information without creating a public user account.',
+    emergenciesTitle: '2. Emergencies and personal safety',
+    emergencies: 'EmbeReady is not an emergency dispatch service. Submitting a report or opening the contact panel does not automatically alert responders or place a call. If there is immediate danger, move to safety and contact emergency services directly. Do not wait for a report review or enter a dangerous area to take a photo.',
+    responsibilitiesTitle: '3. Responsible reporting',
+    responsibilities: 'Provide accurate information to the best of your knowledge, pin the location carefully, and distinguish observations from uncertainty. Do not submit fabricated incidents, misleading photos, harassment, impersonation, spam, or unlawful content. Upload only content you have permission to share and avoid unnecessary identifying details about yourself or other people.',
+    submissionsTitle: '4. Submitted content and moderation',
+    submissions: "Report details, locations, photos, reference codes, and statuses may be displayed publicly. You retain any rights you hold in your content and permit its storage, review, display, and processing as needed to operate the reporting service, subject to applicable law. Administrators may request clarification, change a report's status, hide inappropriate reports, or remove eligible records. Hiding a report does not necessarily delete its evidence or review history.",
+    assessmentsTitle: '5. Reviews, AI, and information accuracy',
+    assessments: "An EmbeReady verification badge reflects an administrator's review; it is not an official inspection, safety certificate, or government clearance. AI-assisted assessments and recommendations may contain errors or omit conditions. Some entries are prepared demonstration scenarios. Reports, maps, facility information, and contact details may be incomplete or outdated. Follow emergency responders and qualified professionals when making safety decisions.",
+    availabilityTitle: '6. Availability and applicable rights',
+    availability: 'We aim to provide useful information but cannot guarantee complete accuracy or uninterrupted availability. Access or content may be restricted to address misuse or protect the service. These terms do not remove rights or responsibilities that cannot lawfully be excluded under applicable Philippine law. Changes to these terms will be published on this page.',
+    collectionTitle: '1. Information handled by the service',
+    collection: 'Although no public user account is required, the service processes submitted titles, hazard categories, risk levels, descriptions, barangays, landmarks or addresses, map coordinates, and optional photos. It also stores report reference numbers, submission times, review records, selected responder-contact options, and any replies, coordinates, or photos sent through a private follow-up link.',
+    technical: 'The server receives your IP address when you connect and stores a hashed IP identifier with reports. A hashed identifier is not a guarantee of anonymity. A browser credential authorizes certain actions on your submitted reports. Browser storage remembers preferences such as language, theme, and dismissed notices.',
+    purposesTitle: '2. How information is used',
+    purposes: 'Information is used to receive and display reports, support administrator reviews and follow-up, generate hazard assessments and guidance, maintain report access, and limit spam and unauthorized activity. Submitting a report does not automatically start an AI assessment. After verification, an administrator may request an assessment using report details and an attached photo through the configured Ollama service.',
+    publicTitle: '3. Public visibility and photos',
+    public: 'Report locations, descriptions, photos, reference codes, and statuses may be publicly accessible and may be copied or shared by other visitors. Private browser credentials and stored IP hashes are not included in public report responses. Private follow-up replies are available to authorized reviewers.',
+    photos: 'Uploaded photos retain their original file data and may contain embedded details such as capture time or GPS location. Remove unnecessary metadata, recognizable faces, identification documents, phone numbers, and other identifying details before uploading. A location or photo may identify a person even when no name is supplied.',
+    browserTitle: '4. Cookies and browser storage',
+    browser: 'A report-access cookie recognizes the submitting browser for certain report actions; its default lifetime is 30 days. Your language and theme preferences are stored in your browser, and acceptance of the entry notice is remembered for the browser session. Clearing browser data may remove preferences or report access. It does not delete reports stored by the service.',
+    providersTitle: '5. External services',
+    providers: "The website uses OpenFreeMap for maps, OpenStreetMap's Nominatim for online location searches, and Google Fonts for some fonts. These providers receive technical request information when your browser connects to them. Nominatim also receives the search text sent to it. Their handling of those requests is subject to their own privacy policies. Hosting infrastructure also processes the requests needed to deliver the website.",
+    retentionTitle: '6. Storage, access, and removal',
+    retention: 'Reports, photos, follow-up replies, and review records are stored by the service and are not automatically erased when you leave the website or when a browser cookie expires. Authorized administrators can access records for review and service operation. Some evidence and review history remain stored after a report is hidden from the public map. Access controls help protect private records, but no online system can guarantee absolute security.',
+    rightsTitle: '7. Your privacy rights',
+    rights: 'Subject to applicable law, you may have rights to information, access, correction, objection, erasure or blocking, and data portability. Where processing relies on consent, you may withdraw that consent. You may also raise privacy concerns with the Philippine National Privacy Commission.',
+    readRights: 'Read about your data privacy rights',
+    return: 'Opened this page from the entry notice? Return to that tab to select the acknowledgements and continue to EmbeReady.'
+};
+
+TL_STRINGS.legal = {
+    title: 'Mga Tuntunin ng Paggamit at Patakaran sa Privacy · EmbeReady',
+    heading: 'Mga Tuntunin ng Paggamit at Patakaran sa Privacy',
+    intro: 'Alamin ang iyong mga responsibilidad at kung paano pinangangasiwaan ang impormasyon sa EmbeReady. Hindi kailangan ng pampublikong user account.',
+    navigation: 'Mga bahagi ng patakaran', termsTitle: 'Mga Tuntunin ng Paggamit', privacyTitle: 'Patakaran sa Privacy',
+    aboutTitle: '1. Tungkol sa EmbeReady',
+    about: 'Sinusuportahan ng EmbeReady ang pag-uulat at kaalaman tungkol sa panganib sa sunog sa komunidad ng Batangas City, Pilipinas. Maaari kang tumingin ng mga ulat, magsumite ng obserbasyon, at magbasa ng gabay sa paghahanda nang hindi gumagawa ng pampublikong user account.',
+    emergenciesTitle: '2. Emerhensiya at personal na kaligtasan',
+    emergencies: 'Hindi serbisyong nagpapadala ng mga responder ang EmbeReady. Ang pagsusumite ng ulat o pagbukas ng mga contact ay hindi awtomatikong nag-aalerto o tumatawag sa mga responder. Kung may agarang panganib, pumunta sa ligtas na lugar at direktang tumawag sa mga serbisyong pang-emergency. Huwag maghintay ng pagsusuri ng ulat o pumasok sa mapanganib na lugar upang kumuha ng larawan.',
+    responsibilitiesTitle: '3. Responsableng pag-uulat',
+    responsibilities: 'Ibigay ang tamang impormasyon ayon sa iyong nalalaman, maingat na i-pin ang lokasyon, at linawin kung alin ang naobserbahan at alin ang hindi tiyak. Huwag magsumite ng gawa-gawang insidente, mapanlinlang na larawan, panliligalig, pagpapanggap, spam, o labag sa batas na nilalaman. Mag-upload lamang ng nilalamang may pahintulot kang ibahagi at iwasang magsama ng hindi kailangang pagkakakilanlan mo o ng ibang tao.',
+    submissionsTitle: '4. Isinumiteng nilalaman at pamamahala ng mga ulat',
+    submissions: 'Maaaring ipakita sa publiko ang mga detalye, lokasyon, larawan, reference code, at katayuan ng ulat. Nananatili sa iyo ang anumang karapatan mo sa iyong nilalaman, at pinahihintulutan mo ang pag-iimbak, pagsusuri, pagpapakita, at pagproseso nito ayon sa pangangailangan ng serbisyo at naaangkop na batas. Maaaring humingi ng paglilinaw ang mga admin, magpalit ng katayuan ng ulat, magtago ng hindi angkop na ulat, o mag-alis ng mga talang maaaring burahin. Ang pagtatago ng ulat ay hindi nangangahulugang nabura na ang ebidensiya o kasaysayan ng pagsusuri nito.',
+    assessmentsTitle: '5. Pagsusuri, AI, at katumpakan ng impormasyon',
+    assessments: 'Ang badge ng beripikasyon ng EmbeReady ay batay sa pagsusuri ng admin; hindi ito opisyal na inspeksiyon, sertipiko ng kaligtasan, o pahintulot ng pamahalaan. Maaaring may mali o kulang sa mga pagsusuri at rekomendasyong tinulungan ng AI. May mga nakahandang halimbawang sitwasyon sa ilang tala. Maaaring kulang o luma na ang mga ulat, mapa, impormasyon ng pasilidad, at contact. Sundin ang mga responder at kwalipikadong propesyonal sa mga desisyong pangkaligtasan.',
+    availabilityTitle: '6. Pagkakaroon ng serbisyo at mga karapatan',
+    availability: 'Layunin naming magbigay ng kapaki-pakinabang na impormasyon ngunit hindi namin magagarantiya ang ganap na katumpakan o tuloy-tuloy na serbisyo. Maaaring limitahan ang access o nilalaman upang tugunan ang maling paggamit o protektahan ang serbisyo. Hindi inaalis ng mga tuntuning ito ang mga karapatan o responsibilidad na hindi maaaring alisin sa ilalim ng naaangkop na batas ng Pilipinas. Ilalathala sa pahinang ito ang mga pagbabago sa mga tuntunin.',
+    collectionTitle: '1. Impormasyong pinangangasiwaan ng serbisyo',
+    collection: 'Kahit walang kailangang pampublikong user account, pinoproseso ng serbisyo ang isinumiteng pamagat, uri ng panganib, antas ng panganib, paglalarawan, barangay, palatandaan o address, mga coordinate, at opsiyonal na larawan. Iniimbak din nito ang reference number, oras ng pagsusumite, mga tala ng pagsusuri, piniling opsiyon sa pagkontak sa responder, at anumang sagot, coordinate, o larawang ipinadala sa pribadong link para sa paglilinaw.',
+    technical: 'Natatanggap ng server ang iyong IP address kapag kumonekta ka at nag-iimbak ito ng hashed IP identifier kasama ng ulat. Hindi garantiya ng pagiging hindi makikilala ang hashed identifier. May browser credential na nagpapahintulot sa ilang aksiyon sa iyong mga ulat. Naaalala ng imbakan ng browser ang wika, tema, at mga abisong naitago mo.',
+    purposesTitle: '2. Paano ginagamit ang impormasyon',
+    purposes: 'Ginagamit ang impormasyon upang tumanggap at magpakita ng mga ulat, suportahan ang pagsusuri at paglilinaw ng admin, bumuo ng pagsusuri ng panganib at gabay, panatilihin ang access sa ulat, at limitahan ang spam at hindi awtorisadong gawain. Hindi awtomatikong nagsisimula ng pagsusuri ng AI ang pagsusumite ng ulat. Pagkatapos ng beripikasyon, maaaring humiling ang admin ng pagsusuri gamit ang mga detalye ng ulat at kalakip na larawan sa naka-configure na serbisyong Ollama.',
+    publicTitle: '3. Pampublikong impormasyon at mga larawan',
+    public: 'Maaaring makita ng publiko at makopya o maibahagi ng ibang bisita ang lokasyon, paglalarawan, larawan, reference code, at katayuan ng ulat. Hindi kasama sa pampublikong tugon ng ulat ang pribadong browser credential at nakaimbak na IP hash. Makikita ng mga awtorisadong reviewer ang mga pribadong sagot para sa paglilinaw.',
+    photos: 'Nananatili ang orihinal na datos ng file sa mga larawang ina-upload at maaaring may kasamang nakatagong detalye tulad ng oras ng pagkuha o lokasyon sa GPS. Alisin ang hindi kailangang metadata, makikilalang mukha, dokumento ng pagkakakilanlan, numero ng telepono, at iba pang pagkakakilanlan bago mag-upload. Maaaring matukoy ang isang tao sa lokasyon o larawan kahit walang ibinigay na pangalan.',
+    browserTitle: '4. Cookies at imbakan ng browser',
+    browser: 'Kinikilala ng cookie para sa access sa ulat ang browser na ginamit sa pagsusumite para sa ilang aksiyon; 30 araw ang karaniwang bisa nito. Nakaimbak sa browser ang wika at temang pinili mo, at naaalala ang pagtanggap sa paunang abiso sa loob ng browser session. Maaaring mawala ang mga setting o access sa ulat kapag binura mo ang datos ng browser. Hindi nito binubura ang mga ulat na nakaimbak sa serbisyo.',
+    providersTitle: '5. Mga panlabas na serbisyo',
+    providers: 'Gumagamit ang website ng OpenFreeMap para sa mapa, Nominatim ng OpenStreetMap para sa online na paghahanap ng lokasyon, at Google Fonts para sa ilang font. Nakatatanggap ang mga provider ng teknikal na impormasyon kapag kumonekta sa kanila ang browser mo. Nakatatanggap din ang Nominatim ng tekstong ipinapadala para sa paghahanap. Saklaw ng sarili nilang mga patakaran sa privacy ang paghawak sa mga kahilingang iyon. Pinoproseso rin ng hosting infrastructure ang mga kahilingang kailangan upang maihatid ang website.',
+    retentionTitle: '6. Pag-iimbak, access, at pag-aalis',
+    retention: 'Nakaimbak sa serbisyo ang mga ulat, larawan, sagot para sa paglilinaw, at tala ng pagsusuri. Hindi awtomatikong nabubura ang mga ito kapag umalis ka sa website o napaso ang cookie ng browser. Maaaring tingnan ng mga awtorisadong admin ang mga tala para sa pagsusuri at pagpapatakbo ng serbisyo. Nananatili ang ilang ebidensiya at kasaysayan ng pagsusuri kahit nakatago na ang ulat sa pampublikong mapa. Nakakatulong ang mga kontrol sa access upang protektahan ang mga pribadong tala, ngunit walang online na sistemang makagagarantiya ng ganap na seguridad.',
+    rightsTitle: '7. Iyong mga karapatan sa privacy',
+    rights: 'Ayon sa naaangkop na batas, maaari kang magkaroon ng karapatang maabisuhan, makakuha at magpatama ng datos, tumutol, magpabura o magpaharang ng datos, at humiling ng data portability. Kung nakabatay sa pahintulot ang pagproseso, maaari mong bawiin ang pahintulot na iyon. Maaari ka ring magsangguni ng mga alalahanin sa privacy sa National Privacy Commission ng Pilipinas.',
+    readRights: 'Basahin ang iyong mga karapatan sa data privacy',
+    return: 'Binuksan mo ba ito mula sa paunang abiso? Bumalik sa tab na iyon upang lagyan ng tsek ang mga pagkilala at magpatuloy sa EmbeReady.'
 };
 
 function getStrings(lang = 'en') {

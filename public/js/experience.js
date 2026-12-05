@@ -35,7 +35,6 @@ for (const panel of [hud,drawer]) {
  grip.addEventListener('pointercancel',()=>{start=null;});
 }
 hud.querySelector('.sheet-tools button').addEventListener('click',()=>setSnap(hud,hud.dataset.snap==='full'?'collapsed':'full'));
-window.addEventListener('filters:first-visit',()=>setSnap(hud,'full'));
 search.querySelector('input').addEventListener('focus',()=>setSnap(hud,'half'));
 window.addEventListener('language:changed',()=>{
  for(const panel of [hud,drawer])setSnap(panel,panel.dataset.snap);

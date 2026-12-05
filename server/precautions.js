@@ -13,8 +13,27 @@ const profiles={
  flammable_storage:{do:['Ask the responsible operator to arrange appropriate labelled storage and separation from ignition sources.','Have trained personnel assess damaged containers, leaks and incompatible materials.','Keep exits and emergency access clear without handling suspect containers.'],dont:['Do not smoke or use flames near flammable storage.','Do not open, decant or move leaking, unknown or fire-exposed containers.','Do not enter a spill or smoke area to clean it up yourself.']},
  other:{do:['Keep a safe distance from the reported condition and report only what you can observe safely.','Ask the responsible owner and an appropriate qualified professional to inspect the concern.','Keep exits clear and agree an outside meeting point.'],dont:['Do not approach, touch or test an unknown hazard.','Do not attempt electrical, gas or chemical repairs yourself.','Do not block escape routes or responder access.']}
 };
+// https://www.redcross.org/get-help/how-to-prepare-for-emergencies/types-of-emergencies/fire/home-fire-recovery.html
+// https://www.redcross.org/get-help/how-to-prepare-for-emergencies/types-of-emergencies/fire/checking-home-after-fire.html
+const fireIncidentProfile={
+ do:[
+  'If fire or smoke threatens you, alert others and leave immediately by a clear route away from the fire and smoke.',
+  'From a safe place outside, call fire responders and give the exact location and any people who may be trapped.',
+  'Stay at a safe meeting point, account for others, and tell responders who is missing and their last known location.',
+  'After the fire subsides, wait for responders to declare the area safe and follow their instructions before returning.',
+  'Before using fire-damaged electrical or gas equipment again, have it inspected by qualified personnel.'
+ ],
+ dont:[
+  'Do not enter smoke or flames, delay escape for belongings, or go back to search for people.',
+  'Do not attempt to fight a spreading fire or approach fire-exposed fuel containers or damaged power lines.',
+  'Do not block escape routes or access for emergency vehicles.',
+  'Do not re-enter because flames are no longer visible; hidden heat, toxic fumes and structural damage may remain.',
+  'Do not use fire-damaged electrical appliances or turn utilities back on until qualified personnel confirm they are safe.'
+ ]
+};
 function authoredPlan(hazard){
- const p=profiles[hazard.category]||profiles.other;
+ const isFireIncident=hazard.status==='active'||Boolean(hazard.active_started_at);
+ const p=isFireIncident?fireIncidentProfile:profiles[hazard.category]||profiles.other;
  return {format_version:VERSION,source:'authored',what_to_do:[...p.do],what_not_to_do:[...p.dont],
  emergency_steps:[
   'If fire or smoke threatens you, alert others while leaving immediately by a clear route; do not delay escape to collect belongings.',
@@ -31,9 +50,10 @@ function authoredPlan(hazard){
  ],local_context_notes:'General precautions tailored to the reported category; they do not confirm site conditions, safe routes or evacuation-centre availability. If fire is active, follow emergency instructions now; prevention work must wait until the area is declared safe.'};
 }
 function precautionsFor(hazard,plan){
+ if(hazard.status==='active'||hazard.active_started_at)return authoredPlan(hazard);
  const read=key=>{try{return plan?.[key]||JSON.parse(plan?.[key+'_json']||'null');}catch{return null;}};
- if(FIELDS.every(key=>Array.isArray(read(key))&&read(key).length>=2))return {...plan,...Object.fromEntries(FIELDS.map(key=>[key,read(key)])),format_version:VERSION,source:plan.source||'gemini'};
- // Legacy before/during/after records remain untouched; display the authored revision.
+ if(FIELDS.every(key=>Array.isArray(read(key))&&read(key).length>=2))return {...plan,...Object.fromEntries(FIELDS.map(key=>[key,read(key)])),format_version:VERSION,source:plan.source||'historical'};
+ // Legacy plans remain archived; the authored revision supplies the display copy.
  return {...plan,...authoredPlan(hazard)};
 }
 module.exports={VERSION,FIELDS,authoredPlan,precautionsFor};

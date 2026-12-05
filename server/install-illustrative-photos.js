@@ -1,5 +1,4 @@
 'use strict';
-// Explicit, idempotent installation. Never imports db.js or requests assessments.
 const fs = require('node:fs');
 const path = require('node:path');
 require('dotenv').config({ quiet: true });

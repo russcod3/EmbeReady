@@ -35,3 +35,27 @@ test('placeholder contacts cannot dial, empty cards remain clear, and contact te
 test('language changes translate all three card headings and disclosure headings',()=>{
  strings.setLanguage('tl');try{const html=sections.contactSectionsMarkup(contacts);assert.match(html,/Lokal na awtoridad/);assert.match(html,/Mga istasyon ng bumbero at pulis/);assert.match(html,/Medikal/);}finally{strings.setLanguage('en');}
 });
+
+test('displayed phone agrees with the call target without discarding equivalent local formatting',()=>{
+ const mismatch=sections.contactSectionsMarkup([{facility_name:'Police',agency_type:'Police',phone_display:'(043) 723 2476',phone_dialable:'09164291515'}]);
+ assert.match(mismatch,/tel:09164291515/);
+ assert.match(mismatch,/<div class="contact-phone">09164291515<\/div>/);
+ assert.doesNotMatch(mismatch,/723 2476/);
+ const equivalent=sections.contactSectionsMarkup([{facility_name:'Hospital',agency_type:'Hospital',phone_display:'(043) 740-8307',phone_dialable:'+63437408307'}]);
+ assert.match(equivalent,/tel:\+63437408307/);
+ assert.match(equivalent,/\(043\) 740-8307/);
+});
+
+test('fire incident guidance has only the two approved headings in either language',()=>{
+ for(const language of ['en','tl']){
+  strings.setLanguage(language);
+  try{
+   const html=sections.guidanceSectionsMarkup({what_to_do:['Leave safely','Return only when cleared'],what_not_to_do:['Keep out of smoke','Do not restart damaged equipment'],emergency_steps:['Separate emergency section'],evacuation_tips:['Separate evacuation section']},{isFireIncident:true});
+   assert.equal((html.match(/<details /g)||[]).length,1);
+   assert.match(html,/data-drawer-section="precautions"/);
+   assert.doesNotMatch(html,/data-drawer-section="emergency"|Separate emergency section|Separate evacuation section|plan-local-note/);
+   const headings=[...html.matchAll(/<h3 class="precaution-subheading">([^<]+)<\/h3>/g)].map(match=>match[1]);
+   assert.deepEqual(headings,[strings.S.drawer.whatToDo,strings.S.drawer.whatNotToDo]);
+  }finally{strings.setLanguage('en');}
+ }
+});

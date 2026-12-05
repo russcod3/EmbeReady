@@ -1,12 +1,3 @@
-/**
- * server/routes/contacts.js
- * ─────────────────────────────────────────────────────────────────────────────
- * GET /api/contacts           — all emergency contacts
- * GET /api/contacts/fire-stations — saved station locations and phone lines
- * GET /api/contacts/:barangay — contacts for a specific barangay + citywide
- * ─────────────────────────────────────────────────────────────────────────────
- */
-
 'use strict';
 
 const express = require('express');

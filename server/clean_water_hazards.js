@@ -2,7 +2,6 @@
 const https = require('https');
 const db = require('./db');
 
-// Get all hazards from DB
 const all = db.prepare('SELECT id, ref_code, title, lat, lng, is_demo FROM hazards ORDER BY id').all();
 
 function checkWater(lat, lng) {
@@ -42,7 +41,6 @@ function checkWater(lat, lng) {
     console.log('No hazards found on water. Nothing to delete.');
   } else {
     console.log('Water hazard IDs to delete: ' + waterHazardIds.join(', '));
-    // Delete them from the database (CASCADE deletes related assessments/plans)
     const stmt = db.prepare('DELETE FROM hazards WHERE id = ?');
     for (const id of waterHazardIds) {
       stmt.run(id);

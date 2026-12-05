@@ -1,5 +1,19 @@
 # EmbeReady setup and saved content
 
+## Current configuration — 5 December 2026
+
+Assessments use a local Ollama service with the installed model named by `OLLAMA_MODEL`. The defaults in `.env.example` are `AI_PROVIDER=ollama`, `OLLAMA_BASE_URL=http://127.0.0.1:11434`, `OLLAMA_MODEL=qwen3-vl:4b-instruct` and `OLLAMA_TIMEOUT_MS=240000`. `AI_PROVIDER=disabled` pauses new model work. Restart the application after changing its environment configuration. Gemini credentials are not used by the current provider.
+
+Public submissions save without starting an assessment. An authenticated administrator first saves a Verified decision, then requests an individual assessment or selects up to 24 eligible verified reports. Verification alone starts no model work. Public retry endpoints reject requests. The trusted local `npm run reassess` command applies the same verification and resource checks.
+
+The current `evidence-v4` rubric has four factors: ignition sources (20), combustibles (15), people exposed (15) and responder access (10), for a maximum of 60. Unknown factors remain null and produce a score range. Model results cite supplied evidence; the application calculates the total and risk band. Historical runs remain archived, while display factors use the current four-factor view.
+
+`AI_DAILY_REQUEST_LIMIT`, `AI_MAX_QUEUE`, `AI_RETRY_COOLDOWN_SECONDS` and `AI_MAX_ATTEMPTS_PER_REPORT` control resource use. The queue has one active worker. See [VERIFIED-ASSESSMENT-SECURITY.md](VERIFIED-ASSESSMENT-SECURITY.md) for eligibility, authorization and verification checks.
+
+Run `npm test` for the regression suite. Integration tests use temporary databases and mocked model responses. The sections below record the earlier Gemini setup and saved-content history.
+
+## Historical setup
+
 ## Assessment lifecycle
 
 Website startup loads saved assessments. It does not evaluate the mock database through Gemini. `server/install-saved-assessments.js` installs prepared mock results only for explicitly listed existing references and restores successful historical Gemini results. Existing successful Gemini results take precedence over any prepared demo fixture.

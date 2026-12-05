@@ -14,17 +14,33 @@ test('every saved hazard and fire has separate authored precautions and emergenc
   assert.equal(JSON.stringify(fixture.result),original);
  }
 });
-test('future schema requires the four lists and preserves validated Gemini plans',()=>{
+test('future schema requires the four lists and preserves validated local plans',()=>{
  const raw={...authoredPlan({category:'lpg_storage'}),source:'gemini'};
  const valid=ai.validatePlan(raw),plan=precautionsFor({category:'other'},valid);
  assert.deepEqual(plan.what_to_do,raw.what_to_do);
- assert.equal(plan.source,'gemini');
+ assert.equal(plan.source,'ollama');
  const missing={...raw};delete missing.emergency_steps;assert.throws(()=>ai.validatePlan(missing));
 });
 test('gas and electrical guidance excludes risky resident intervention and unknown categories remain usable',()=>{
  assert.match(authoredPlan({category:'lpg_storage'}).what_not_to_do.join(' '),/electrical switches/);
  assert.match(authoredPlan({category:'faulty_wiring'}).what_not_to_do.join(' '),/water/);
  assert.equal(precautionsFor({category:null},null).source,'authored');
+});
+
+test('active and past fire incidents use response and recovery actions instead of prevention plans',()=>{
+ const saved=authoredPlan({category:'dry_grass'}),original=JSON.stringify(saved);
+ for(const category of ['dry_grass','informal_settlement','lpg_storage','other'])for(const status of ['active','contained','resolved']){
+  const hazard={category,status,...(status!=='active'&&{active_started_at:'2026-12-04T00:00:00Z'})};
+  const plan=precautionsFor(hazard,saved);
+  assert.equal(plan.source,'authored');assert.equal(plan.what_to_do.length,5);assert.equal(plan.what_not_to_do.length,5);
+  assert.match(plan.what_to_do.join(' '),/leave immediately/);
+  assert.match(plan.what_to_do.join(' '),/After the fire subsides.*responders to declare the area safe/);
+  assert.match(plan.what_to_do.join(' '),/inspected by qualified personnel/);
+  assert.match(plan.what_not_to_do.join(' '),/Do not re-enter because flames are no longer visible/);
+  assert.match(plan.what_not_to_do.join(' '),/turn utilities back on until qualified personnel confirm/);
+  assert.doesNotMatch(plan.what_to_do.join(' '),/removal of dry vegetation|safe cooking arrangements|upright, secure storage/);
+ }
+ assert.equal(JSON.stringify(saved),original);
 });
 test('working hydrant dataset concentrates on urban and industrial areas and supports both statuses',()=>{
  const source=fs.readFileSync('public/js/infrastructure.js','utf8');

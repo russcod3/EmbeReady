@@ -1,4 +1,5 @@
 'use strict';
+const FACTOR_CHOICES = require('./report-factor-options.json');
 const CATEGORIES = new Set(['faulty_wiring','lpg_storage','dry_grass','overloaded_outlets','blocked_exit','illegal_burning','informal_settlement','flammable_storage','other']);
 
 function isWithinBatangas(lat, lng) {
@@ -20,15 +21,28 @@ function validateReport(body) {
     const reportedLevel = body.reported_level || body.risk_level;
     if (!live && !['low','moderate','heavy'].includes(reportedLevel)) errors.push('Choose the reported risk level.');
     const observations = {};
-    for (const key of ['ignition_sources','fuel_combustibles','proximity_to_people','structure_material','escape_routes','truck_access','fire_history','weather_seasonal','human_behavior','safeguards']) {
-        const value = String(body['observation_' + key] || '').trim();
-        if (value.length > 1000) errors.push('Keep each observation under 1,000 characters.');
-        if (!live && value) observations[key] = value.slice(0,1000);
+    if (!live) {
+        for (const [key, {label, options}] of Object.entries(FACTOR_CHOICES)) {
+            const value = body['observation_' + key];
+            if (value === 'other' && key !== 'proximity_to_people') {
+                const custom = body['observation_' + key + '_custom'];
+                const text = typeof custom === 'string' ? custom.trim() : '';
+                if (!text || text.length > 300) {
+                    errors.push('Describe your observation for ' + label + ' in 1–300 characters.');
+                } else {
+                    observations[key] = { choice: 'other', text };
+                }
+            } else if (typeof value !== 'string' || !Object.hasOwn(options, value)) {
+                errors.push('Choose an observation for ' + label + '.');
+            } else {
+                observations[key] = options[value];
+            }
+        }
     }
     const description = live ? '' : String(body.description || '').trim();
     if (description.length > 5000) errors.push('Keep the description under 5,000 characters.');
-    const barangayId = live || !body.barangay_id ? null : Number(body.barangay_id);
-    if (barangayId !== null && (!Number.isInteger(barangayId) || barangayId < 1)) errors.push('Select a valid barangay or use the nearest barangay to the pin.');
+    const barangayId = Number(body.barangay_id);
+    if (!['string','number'].includes(typeof body.barangay_id) || !Number.isSafeInteger(barangayId) || barangayId < 1) errors.push('Select a barangay from the list.');
     return { errors, report: { title, category:live ? 'other' : body.category, status:live ? 'active' : 'potential', risk_level:live ? 'heavy' : reportedLevel, observations, description, lat, lng, address:String(body.address || '').trim().slice(0,500), barangay_id:barangayId } };
 }
 

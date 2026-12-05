@@ -1,4 +1,3 @@
-/* Map-first design: shared surfaces, mobile sheets, desktop HUD. */
 :root {
  --font-display: var(--font-body); --font-mono: var(--font-body);
  --text-primary:#20262e; --text-secondary:#46515d; --text-muted:#596675;

@@ -1,0 +1,39 @@
+{
+    "ignition_sources": {
+        "label": "Ignition sources",
+        "options": {
+            "none_seen": "No ignition source seen",
+            "possible": "Possible heat source, damaged wiring or gas leak",
+            "active_signs": "Sparks, flames or glowing embers seen",
+            "unknown": "Not sure / could not observe"
+        }
+    },
+    "fuel_combustibles": {
+        "label": "Combustibles",
+        "options": {
+            "none_seen": "No combustible materials seen",
+            "limited": "Some dry brush, paper, wood or rubbish nearby",
+            "substantial": "Large amounts of combustibles or flammable liquids / gas nearby",
+            "unknown": "Not sure / could not observe"
+        }
+    },
+    "proximity_to_people": {
+        "label": "People exposed (estimate)",
+        "options": {
+            "none_seen": "No people seen nearby",
+            "one_to_five": "About 1–5 people nearby",
+            "six_to_twenty": "About 6–20 people nearby",
+            "over_twenty": "More than 20 people nearby",
+            "unknown": "Not sure / cannot estimate"
+        }
+    },
+    "truck_access": {
+        "label": "Responder access",
+        "options": {
+            "clear": "Road appears wide and clear",
+            "limited": "Road appears narrow, steep or partly blocked",
+            "blocked": "Access appears blocked or footpath only",
+            "unknown": "Not sure / could not observe"
+        }
+    }
+}

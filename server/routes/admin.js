@@ -7,6 +7,7 @@ const { installAdminAuth, fail } = require('../admin-auth');
 const { installDemoQueue, queueOrder, saveWorkflow, workflowDetails } = require('../report-workflow');
 const reporterFollowups = require('../reporter-followups');
 const pins = require('../admin-pins');
+const { barangayVerificationContact } = require('../contact-directory');
 const rateLimit = require('express-rate-limit');
 const { sameOrigin } = require('../report-access');
 
@@ -17,6 +18,45 @@ const reasons = ['unclear_location', 'possible_duplicate', 'insufficient_evidenc
 const pageSize = 20;
 
 installAdminAuth(router);
+router.post('/assessments/batch', sameOrigin,
+    rateLimit({ windowMs: 60000, max: 5, standardHeaders: true, legacyHeaders: false,
+        message: { success: false, error: 'Too many batch requests. Try again shortly.' } }),
+    (req, res) => {
+        const ids=req.body?.ids;
+        if(!Array.isArray(ids)||!ids.length||ids.length>24||
+            ids.some(id=>!Number.isSafeInteger(id)||id<1)||new Set(ids).size!==ids.length)
+            return fail(res,400,'Select between 1 and 24 distinct reports.');
+        const results=ids.map(id=>({id,...assessments.requestIndividual(id,{admin:true})}));
+        const accepted=results.filter(result=>result.accepted).length;
+        console.info('[assessment batch requested]',JSON.stringify({reviewer:req.reviewer.username,accepted,ids:results.filter(result=>result.accepted).map(result=>result.id)}));
+        res.status(202).json({success:true,data:{accepted,results}});
+    });
+router.post('/assessments/:id/try', sameOrigin,
+    rateLimit({ windowMs: 60000, max: 20, standardHeaders: true, legacyHeaders: false,
+        message: { success: false, error: 'Too many assessment requests. Try again shortly.' } }),
+    (req, res) => {
+        const id = Number(req.params.id);
+        if (!Number.isSafeInteger(id) || id < 1) return fail(res, 400, 'Select a valid report.');
+        const requested = assessments.requestIndividual(id, { admin: true });
+        if (requested.accepted) {
+            console.info('[assessment requested]', JSON.stringify({ hazardId: id, reviewer: req.reviewer.username }));
+            return res.status(202).json({ success: true, data: requested });
+        }
+        const errors = {
+            AI_VERIFICATION_REQUIRED: [409, 'Verify this report before requesting an AI assessment.'],
+            AI_NOT_FOUND: [404, 'Report not found.'], AI_NOT_ELIGIBLE: [409, 'This report is not eligible for assessment.'],
+            AI_ALREADY_ASSESSED: [409, 'This report already has a saved assessment.'],
+            AI_IN_FLIGHT: [409, 'This report is already queued or being assessed.'],
+            AI_NOT_CONFIGURED: [503, 'Assessments are temporarily unavailable.'],
+            AI_RETRY_COOLDOWN: [429, 'Please wait before trying this report again.'],
+            AI_ATTEMPT_LIMIT: [429, 'This report has reached its assessment attempt limit.'],
+            AI_DAILY_LIMIT: [429, 'The daily assessment request limit has been reached.'],
+            AI_QUEUE_LIMIT: [429, 'Assessments are busy. Try again shortly.']
+        };
+        const [status, error] = errors[requested.code] || [409, 'The assessment could not be started.'];
+        if (requested.retry_after_seconds > 0) res.set('Retry-After', String(requested.retry_after_seconds));
+        res.status(status).json({ success: false, error, code: requested.code, data: requested });
+    });
 router.post('/assessments/retry', sameOrigin,
     rateLimit({ windowMs: 60000, max: 5, standardHeaders: true, legacyHeaders: false }),
     (req, res) => {
@@ -175,6 +215,7 @@ router.get('/reports/:ref', (req, res) => {
     data.reporter_requests = reporterFollowups.list.all(id);
     data.reviewer = req.reviewer;
     data.has_location = hazard_id !== null;
+    data.barangay_contact = barangayVerificationContact(db,report.barangay);
     res.json({ success: true, data: { ...data, ...workflowDetails(report) } });
 });
 saveWorkflow(router, reportDetail);

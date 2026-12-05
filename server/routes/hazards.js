@@ -1,15 +1,3 @@
-/**
- * server/routes/hazards.js
- * ─────────────────────────────────────────────────────────────────────────────
- * REST endpoints for hazard data.
- *
- * GET  /api/hazards          — list hazards (filterable)
- * GET  /api/hazards/:id      — single hazard with full detail
- * GET  /api/barangays        — list all barangays
- * GET  /api/geocode          — offline barangay/hazard name search
- * ─────────────────────────────────────────────────────────────────────────────
- */
-
 'use strict';
 
 const express = require('express');
@@ -18,21 +6,22 @@ const router  = express.Router();
 const assessments = require('../assessment-service');
 const { publicHazard } = require('../report-workflow');
 const { precautionsFor } = require('../precautions');
+const { hazardDirectory } = require('../hazard-directory');
 
-// ── GET /api/hazards ──────────────────────────────────────────────────────────
-// Query params: status, risk_level, category, barangay_id, is_demo
 router.get('/', (req, res) => {
     const { status, risk_level, category, barangay_id, is_demo, active_only } = req.query;
+    const riskLevelSql = "CASE WHEN h.status='active' OR h.active_started_at IS NOT NULL THEN NULL ELSE COALESCE(json_extract(ar.result_json,'$.assessment.assessed_level'),rp.reported_level) END";
 
     let sql = `
         SELECT
             h.id, h.barangay_id, h.ref_code, h.title, h.category,
-            COALESCE(json_extract(ar.result_json,'$.assessment.assessed_level'),rp.reported_level) AS risk_level,
-            rp.reported_level,h.status,h.lat,h.lng,h.address,h.description,h.photo_url,h.is_demo,
+            ${riskLevelSql} AS risk_level,
+            rp.reported_level,h.status,h.lat,h.lng,h.address,h.description,
+            CASE WHEN h.is_demo=1 AND (h.status='active' OR h.active_started_at IS NOT NULL) THEN NULL ELSE h.photo_url END AS photo_url,h.is_demo,
             h.active_started_at,h.created_at,h.updated_at,b.name AS barangay_name,b.classification AS barangay_classification,
             json_extract(ar.result_json,'$.assessment.overall_score') AS overall_score,
             json_extract(ar.result_json,'$.assessment.assessed_level') AS assessed_level,
-            COALESCE(j.state,'not_started') AS ai_status,
+            CASE WHEN h.status='active' OR h.active_started_at IS NOT NULL THEN 'not_requested' ELSE COALESCE(j.state,'not_started') END AS ai_status,
             CASE WHEN h.is_demo = 0 AND rp.id IS NOT NULL
                 THEN CASE WHEN rv.decision = 'validated' THEN 'verified' ELSE 'unverified' END
             END AS verification_status
@@ -40,7 +29,7 @@ router.get('/', (req, res) => {
         JOIN barangays b ON h.barangay_id=b.id
         LEFT JOIN reports rp ON rp.id=(SELECT MAX(id) FROM reports WHERE hazard_id=h.id)
         LEFT JOIN report_reviews rv ON rv.report_id = rp.id
-        LEFT JOIN assessment_jobs j ON j.hazard_id=h.id
+        LEFT JOIN assessment_jobs j ON j.hazard_id=h.id AND h.status<>'active' AND h.active_started_at IS NULL
         LEFT JOIN assessment_runs ar ON ar.id=j.run_id AND j.state='completed'
         WHERE ${publicHazard}
     `;
@@ -53,7 +42,7 @@ router.get('/', (req, res) => {
         sql += ' AND h.status = ?';
         params.push(status);
     }
-    if (risk_level) { sql += " AND COALESCE(json_extract(ar.result_json,'$.assessment.assessed_level'),rp.reported_level) = ?";  params.push(risk_level); }
+    if (risk_level) { sql += ` AND (${riskLevelSql}) = ?`;  params.push(risk_level); }
     if (category)   { sql += ' AND h.category = ?';    params.push(category);   }
     if (barangay_id){ sql += ' AND h.barangay_id = ?'; params.push(barangay_id);}
     if (is_demo !== undefined) {
@@ -63,7 +52,7 @@ router.get('/', (req, res) => {
 
     sql += ` ORDER BY
         CASE h.status WHEN 'active' THEN 0 WHEN 'potential' THEN 1 WHEN 'contained' THEN 2 WHEN 'resolved' THEN 3 ELSE 4 END,
-        CASE COALESCE(json_extract(ar.result_json,'$.assessment.assessed_level'),rp.reported_level) WHEN 'heavy' THEN 0 WHEN 'moderate' THEN 1 WHEN 'low' THEN 2 ELSE 3 END,
+        CASE (${riskLevelSql}) WHEN 'heavy' THEN 0 WHEN 'moderate' THEN 1 WHEN 'low' THEN 2 ELSE 3 END,
         h.updated_at DESC`;
 
     try {
@@ -75,11 +64,10 @@ router.get('/', (req, res) => {
     }
 });
 
-// ── GET /api/hazards/:id ──────────────────────────────────────────────────────
 router.get('/:id', (req, res) => {
+    res.set('Cache-Control','no-store');
     const { id } = req.params;
     try {
-        // Main hazard record
         const hazard = db.prepare(`
             SELECT h.*, b.name AS barangay_name, b.classification AS barangay_classification,
                    b.center_lat AS barangay_lat, b.center_lng AS barangay_lng,
@@ -100,11 +88,12 @@ router.get('/:id', (req, res) => {
         hazard.reported_level = latestReport?.reported_level || null;
         hazard.verification_status = !hazard.is_demo && latestReport
             ? (latestReport.decision === 'validated' ? 'verified' : 'unverified') : null;
-        hazard.risk_level=assessment?.assessed_level||hazard.reported_level||null;
-        hazard.ai_status=(hazard.status === 'active' || hazard.active_started_at) && !hazard.is_demo?'not_requested':ai_status;
+        const wasLive = hazard.status === 'active' || Boolean(hazard.active_started_at);
+        if (hazard.is_demo && wasLive) hazard.photo_url = null;
+        hazard.risk_level=wasLive?null:assessment?.assessed_level||hazard.reported_level||null;
+        hazard.ai_status=ai_status;
         hazard.ai_error=ai_error;
 
-        // Fire history at this hazard or in the same barangay
         const history = db.prepare(`
             SELECT * FROM fire_history
             WHERE (hazard_id = ? OR barangay_id = (
@@ -114,16 +103,20 @@ router.get('/:id', (req, res) => {
             LIMIT 5
         `).all(id, id, hazard.is_demo);
 
-        // Emergency contacts for city + this barangay
-        const contacts = db.prepare(`
-            SELECT * FROM emergency_contacts
-            WHERE jurisdiction = 'Citywide' OR jurisdiction = ?
-            ORDER BY sort_order ASC
-        `).all(hazard.barangay_name);
+        const { evacuationSite, contacts } = hazardDirectory(hazard);
+        hazard.evacuation_center_name = evacuationSite;
 
-        // Parse JSON fields safely
         if (assessment?.factors_json) {
             try { assessment.factors = JSON.parse(assessment.factors_json); } catch { assessment.factors = {}; }
+        }
+        if (plan?.source === 'ollama') {
+            // The directory is displayed separately from model-generated uncertainty.
+            if (Array.isArray(assessment?.missing_information)) {
+                assessment.missing_information = assessment.missing_information.filter(item =>
+                    !/\b(?:evacuation (?:site|cent(?:er|re)|details?)|shelter (?:site|availability)|contacts?|phone numbers?)\b/i.test(item)
+                );
+            }
+            plan.local_context_notes = 'The assessment uses reported observations. A photo may show only part of the scene.';
         }
         if (plan) {
             for (const field of ['before_steps_json','during_steps_json','after_steps_json','evacuation_tips_json','prohibited_actions_json']) {
@@ -131,14 +124,14 @@ router.get('/:id', (req, res) => {
             }
         }
 
-        res.json({ success: true, data: { hazard, assessment, plan: precautionsFor(hazard,plan), history, contacts } });
+        const assessment_request=assessments.individualStatus(Number(id));
+        res.json({ success: true, data: { hazard, assessment, assessment_request, plan: precautionsFor(hazard,plan), history, contacts } });
     } catch (err) {
         console.error(`[GET /api/hazards/${id}]`, err);
         res.status(500).json({ success: false, error: 'Database error' });
     }
 });
 
-// ── GET /api/barangays ────────────────────────────────────────────────────────
 router.get('/meta/barangays', (req, res) => {
     try {
         const rows = db.prepare('SELECT * FROM barangays ORDER BY name ASC').all();
@@ -152,19 +145,16 @@ router.get('/meta/barangays', (req, res) => {
 // Google Maps place-listing coordinates reviewed on 2026-12-03.
 const BATANGAS_LANDMARKS = require('../../public/data/map-locations.json');
 
-// ── Helper: escape LIKE pattern wildcards (%, _) ─────────────────────────────
 function escapeLike(str) {
     return str.replace(/[%_\\]/g, '\\$&');
 }
 
-// ── GET /api/geocode — offline barangay & landmark search ──────────────────────
 router.get('/meta/geocode', (req, res) => {
     const q = (req.query.q || '').trim().toLowerCase();
     if (!q) return res.json({ success: true, data: [] });
     const qEsc = escapeLike(q);
 
     try {
-        // 1. Match official barangays by name (highest priority)
         const barangays = db.prepare(`
             SELECT name, center_lat AS lat, center_lng AS lng, 'Barangay' AS type
             FROM barangays
@@ -177,16 +167,13 @@ router.get('/meta/geocode', (req, res) => {
             LIMIT 5
         `).all(`%${qEsc}%`, q, `${qEsc}%`);
 
-        // 2. Match curated Batangas City landmarks (schools, terminals, hospitals)
         const matchedLandmarks = BATANGAS_LANDMARKS.filter(lm =>
             [lm.name,lm.barangay_name,...(lm.aliases||[])].some(value=>value.toLowerCase().includes(q))
         ).slice(0, 3);
 
-        // No facility-level shelter coordinates have been verified. A barangay centre
-        // must never be returned as the exact location of its listed evacuation site.
+        // Evacuation sites lack verified facility coordinates; barangay centres cannot identify individual shelters.
         const evacCenters = [];
 
-        // 4. Only search hazards if the user explicitly types hazard keywords (e.g. fire, wiring, lpg)
         const isHazardKeyword = ['fire', 'sunog', 'wiring', 'lpg', 'grass', 'burning', 'outlets', 'chemical'].some(k => q.includes(k));
         let hazards = [];
         if (isHazardKeyword) {

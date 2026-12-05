@@ -23,7 +23,7 @@ test('fitted photos cannot be dragged away; enlarged photos stay inside their re
     assert.deepEqual(JSON.parse(JSON.stringify(viewer.boundedPhotoTransform(1,900,-900,800,450,800,600))),{zoom:1,x:0,y:0});
     const landscape=viewer.boundedPhotoTransform(3,900,-900,800,450,800,600);
     assert.equal(landscape.x,800); assert.equal(landscape.y,-375);
-    // A portrait photo still fits horizontally at 2x, so horizontal dragging must stay off.
+    // The portrait image still fits horizontally at 2x, so horizontal dragging remains disabled.
     const portrait=viewer.boundedPhotoTransform(2,900,900,200,600,800,600);
     assert.equal(portrait.x,0); assert.equal(portrait.y,300);
     assert.equal(viewer.boundedPhotoTransform(99,0,0,800,600,800,600).zoom,5);
@@ -44,13 +44,11 @@ test('the viewer rejects remote URLs, traversal, and script URLs before loading 
     }
 });
 
-test('shared archive images link to the current hazard credit without inventing source locations',()=>{
+test('public, admin and expanded-photo captions expose no source or credits controls',()=>{
     const {exports:{illustrativePhotos}}=loadFrontend('public/js/hazard-photo-data.js',['illustrativePhotos']);
     const {exports:{photoCaptionMarkup}}=loadFrontend('public/js/hazard-photo-credits.js',['photoCaptionMarkup'],{illustrativePhotos,escapeHtml});
-    const shared=Object.entries(illustrativePhotos).find(([,entry])=>entry.references.length>1);
-    assert.ok(shared);
-    for(const ref of shared[1].references) assert.ok(photoCaptionMarkup(shared[0],ref).includes('#'+ref));
-    assert.match(photoCaptionMarkup(shared[0],shared[1].reference),/Source and credits/);
-    assert.doesNotMatch(photoCaptionMarkup(shared[0],shared[1].reference),/Representative|not been verified|scenario image|Illustrative composite/);
+    for(const [url,entry] of Object.entries(illustrativePhotos)){
+        for(const reference of entry.references)assert.equal(photoCaptionMarkup(url,reference),'');
+    }
     assert.equal(photoCaptionMarkup('/uploads/user/original.png'),'');
 });

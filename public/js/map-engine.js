@@ -12,7 +12,6 @@ export function popupShift(card, viewport, header, panel) {
     return [x,y];
 }
 
-// App-facing map and pin operations, backed exclusively by MapLibre.
 class CityMap {
     constructor(id, options) {
         this.native = createVectorMap(document.getElementById(id), options);
@@ -126,7 +125,7 @@ function zoomControl(options={}) {
             element=document.createElement('div'); element.className='maplibregl-ctrl er-zoom-control';
             for(const [name,sign,delta] of [['in','+',.5],['out','−',-.5]]) {
                 const button=document.createElement('a');button.href='#';button.className='er-zoom-'+name;
-                button.textContent=sign;button.title='Zoom '+name;button.setAttribute('role','button');button.setAttribute('aria-label',button.title);
+                button.textContent=sign;button.title=options[name==='in'?'zoomInTitle':'zoomOutTitle'] || 'Zoom '+name;button.setAttribute('role','button');button.setAttribute('aria-label',button.title);
                 button.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();map.native.zoomTo(map.native.getZoom()+delta,{duration:200});});
                 element.append(button);
             }

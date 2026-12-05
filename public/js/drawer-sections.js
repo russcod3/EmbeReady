@@ -9,11 +9,12 @@ function stepsMarkup(steps, formatText, prohibited = false) {
     return `<div class="plan-steps">${steps.map((step, index) => `<div class="plan-step"><span class="plan-step-num">${prohibited ? '✕' : String(index + 1).padStart(2, '0')}</span><span>${escapeHtml(formatText(step))}</span></div>`).join('')}</div>`;
 }
 
-export function guidanceSectionsMarkup(plan, { isLive = false, evacuationSite = '', formatText = String } = {}) {
+export function guidanceSectionsMarkup(plan, { isFireIncident = false, evacuationSite = '', formatText = String } = {}) {
     if (!plan) return '';
-    const precautions = `${isLive ? `<p class="plan-local-note">${S.drawer.precautionTiming}</p>` : ''}
+    const precautions = `
         <h3 class="precaution-subheading">${S.drawer.whatToDo}</h3>${stepsMarkup(plan.what_to_do, formatText)}
         <h3 class="precaution-subheading">${S.drawer.whatNotToDo}</h3>${stepsMarkup(plan.what_not_to_do, formatText, true)}`;
+    if (isFireIncident) return accordion('precautions', S.drawer.preparedness, precautions, 'plan-section');
     const emergency = `${stepsMarkup(plan.emergency_steps, formatText)}
         <h3 class="precaution-subheading">${S.drawer.tabEvacuation}</h3>${stepsMarkup(plan.evacuation_tips, formatText)}
         ${plan.local_context_notes ? `<div class="plan-local-note">${escapeHtml(plan.local_context_notes)}</div>` : ''}
@@ -36,10 +37,13 @@ export function groupDrawerContacts(contacts = []) {
 
 function contactRow(contact, hotline = false) {
     const name = contact.name || contact.facility_name || S.drawer.unnamedContact;
-    const phone = String(contact.phone || contact.phone_display || contact.phone_dialable || '');
+    let phone = String(contact.phone || contact.phone_display || contact.phone_dialable || '');
     const unavailable = !phone || /REPLACE-ME|09XX/.test(phone) || Boolean(contact.is_placeholder);
     const sample = unavailable && /^\+?\d{7,15}$/.test(phone.replace(/[()\s-]/g, ''));
     const dial = String(contact.phone_dialable || phone).replace(/[^0-9+]/g, '');
+    const localDigits = value => value.replace(/\D/g, '').replace(/^63(?=\d{9,10}$)/, '0');
+    // Displayed numbers match the call target when their digits differ.
+    if (!unavailable && dial && localDigits(phone) !== localDigits(dial)) phone = dial;
     const meta = [contact.agency_type || contact.contact_type, contact.jurisdiction].filter(Boolean).join(' · ');
     const action = unavailable
         ? `<span class="contact-call-btn is-placeholder" aria-disabled="true" title="${escapeHtml(sample ? S.flow.sampleNote : S.drawer.placeholderWarn)}">${sample ? S.flow.sampleContact : S.drawer.unconfigured}</span>`

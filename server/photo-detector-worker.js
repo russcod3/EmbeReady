@@ -15,7 +15,7 @@ async function classify(file) {
         session_options: { intraOpNumThreads: 2, interOpNumThreads: 1 }
     });
     const sharp = require('sharp');
-    // Decode untrusted uploads with a bounded pixel budget, then discard metadata.
+    // Pixel limits bound decoding work on untrusted uploads.
     const { data, info } = await sharp(file, { limitInputPixels: 40_000_000, failOn: 'error' }).rotate().resize(1024, 1024, { fit: 'inside', withoutEnlargement: true }).removeAlpha().toColourspace('srgb').raw().toBuffer({ resolveWithObject: true });
     const image = new RawImage(new Uint8ClampedArray(data), info.width, info.height, info.channels);
     const output = await classifier(image, { top_k: 2 });

@@ -5,7 +5,7 @@ import S from '../strings.js';
 const hud = document.querySelector('.explore-hud');
 if (hud) {
     document.querySelectorAll('img.ember-brand').forEach(image => image.replaceWith(createEmberPuppet('ember-brand')));
-    for (const heading of document.querySelectorAll('.report-heading, .modal-title')) heading.prepend(createEmberPuppet('ember-brand'));
+    document.getElementById('report-ember')?.append(createEmberPuppet('report-peek-puppet'));
     const companion = document.createElement('section');
     companion.className = 'ember-companion';
     companion.setAttribute('aria-label', 'Ember, your map companion');

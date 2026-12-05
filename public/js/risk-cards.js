@@ -1,10 +1,22 @@
 import S from '../strings.js';
 import { escapeHtml } from './utils.js';
 const labelFor=key=>S.factors.labels[key]||key.replaceAll('_',' ');
+const FACTOR_KEYS = ['ignition_sources', 'fuel_combustibles', 'proximity_to_people', 'truck_access'];
+const factorEntries = factors => FACTOR_KEYS.filter(key => factors?.[key]).map(key => [key, factors[key]]);
+
+export function factorTotalLabel(factors){
+ const entries=factorEntries(factors);
+ const scored=entries.filter(([,factor])=>Number.isFinite(factor.score));
+ if(!scored.length)return '';
+ const total=scored.reduce((sum,[,factor])=>sum+factor.score,0);
+ const maximum=entries.reduce((sum,[,factor])=>sum+factor.max_score,0);
+ const upper=total+entries.reduce((sum,[,factor])=>sum+(factor.score===null?factor.max_score:0),0);
+ return `${upper===total?total:`${total}–${upper}`}/${maximum}`;
+}
 const asset=name=>`./images/risk-cards/${name}.svg`;
 const scoreText=f=>f.score===null?'?':String(f.score).padStart(2,'0');
 export function riskCardsMarkup(factors){
- const entries=Object.entries(factors||{});
+ const entries=factorEntries(factors);
  if(!entries.length)return '';
  return `<section class="factor-carousel" aria-roledescription="carousel" aria-label="${S.factors.cards}" tabindex="0">
   <div class="factor-deck-heading"><span class="factor-count" aria-live="polite"></span></div>
@@ -22,7 +34,7 @@ export function riskCardsMarkup(factors){
 }
 export function initRiskCards(root,factors,initialIndex=0){
  const deck=root.querySelector('.factor-carousel');if(!deck)return()=>{};
- const entries=Object.entries(factors),cards=[...deck.querySelectorAll('.risk-factor-card')],stack=deck.querySelector('.factor-stack');
+ const entries=factorEntries(factors),cards=[...deck.querySelectorAll('.risk-factor-card')],stack=deck.querySelector('.factor-stack');
  let current=Math.min(initialIndex,cards.length-1),busy=false,destroyed=false,pointer=null;
  const motions=new Set(),reduced=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
  const observer=new ResizeObserver(()=>stack.style.setProperty('--card-scale',String(stack.clientWidth/720)));observer.observe(stack);
@@ -42,7 +54,6 @@ export function initRiskCards(root,factors,initialIndex=0){
   if(reduced()){current=next;render();return;}
   busy=true;
   const front=cards[current],incoming=cards[next],w=stack.clientWidth,h=stack.clientHeight,moveFocus=front.contains(document.activeElement);
-  // Riff 28: 180 ms anticipation + 580 ms throw, using the exported easing values.
   const out=front.animate([
    {transform:'translate(0,0) rotate(0) scale(1)',opacity:1,offset:0,easing:'cubic-bezier(.16,1,.3,1)'},
    {transform:`translate(${-34/720*w}px,${-28/900*h}px) rotate(-3deg) scale(1.05)`,opacity:1,offset:180/760,easing:'cubic-bezier(.5,0,1,.6)'},

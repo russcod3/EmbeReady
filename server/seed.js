@@ -1,23 +1,4 @@
-/**
- * server/seed.js
- * ─────────────────────────────────────────────────────────────────────────────
- * EmbeReady Seed Script
- * Run: npm run seed
- *
- * ⚠️  ALL DATA IN THIS FILE IS FICTIONAL DEMO DATA.
- *     It is placed within real Batangas City barangays for demonstration
- *     purposes only. No incident is attributed to any real person, business,
- *     or facility. Do not mistake seeded records for real incidents.
- *
- * Clears and re-populates:
- *   - barangays (15 barangays across Batangas City)
- *   - hazards (30 records, is_demo=1)
- *   - fire_history (10 records, is_demo=1)
- *   - emergency_contacts (from server/contacts.json)
- *   - risk_assessments (generated only by Gemini using npm run reassess)
- *   - preparedness_plans (generated only by Gemini using npm run reassess)
- * ─────────────────────────────────────────────────────────────────────────────
- */
+/* Seed fixtures describe fictional incidents in real Batangas City barangays. */
 
 'use strict';
 
@@ -27,9 +8,6 @@ const path = require('path');
 const fs   = require('fs');
 const db   = require('./db');
 
-// ─────────────────────────────────────────────────────────────────────────────
-// 1. BARANGAYS (15 total)
-// ─────────────────────────────────────────────────────────────────────────────
 const BARANGAYS = [
     {
         name: 'Brgy. 1 (Poblacion)', classification: 'urban',
@@ -121,7 +99,6 @@ const BARANGAYS = [
         center_lat: 13.7653, center_lng: 121.1034,
         evacuation_center_name: 'Dumantay Barangay Hall'
     },
-    // Calicanto added for contacts file completeness
     {
         name: 'Calicanto', classification: 'urban',
         center_lat: 13.7652, center_lng: 121.0612,
@@ -129,16 +106,7 @@ const BARANGAYS = [
     }
 ];
 
-// ─────────────────────────────────────────────────────────────────────────────
-// 2. HAZARDS (30 records)
-// All is_demo=1. Labels are generic — no real facility names as incident subjects.
-// Photo filenames follow hazard-XX.jpg convention in /public/uploads/seed/
-// ─────────────────────────────────────────────────────────────────────────────
-// Status options: potential | active | contained | resolved
-// Active fires (3): hazard-15, hazard-17, hazard-27
-
 const HAZARDS_RAW = [
-    // ── Brgy. 1 (Poblacion) ───────────────────────────────────────────────────
     {
         barangay: 'Brgy. 1 (Poblacion)',
         title:    'Dense residential row — faulty and tangled wiring',
@@ -148,7 +116,6 @@ const HAZARDS_RAW = [
         description: 'Multiple adjacent wooden and mixed-material residences share overhead service drops with visible splice splints and improvised branch connections. Wires run through combustible wooden frames with no conduit. Several units show evidence of DIY sub-metering.',
         photo_url: '/uploads/seed/hazard-01.jpg'
     },
-    // ── Brgy. 3 (Poblacion) ───────────────────────────────────────────────────
     {
         barangay: 'Brgy. 3 (Poblacion)',
         title:    'Overloaded electrical panel — mixed commercial-residential building',
@@ -158,7 +125,6 @@ const HAZARDS_RAW = [
         description: 'A shared electrical panel with multiple tenants shows consistent breaker tripping. Daisy-chained power strips are used in the ground floor commercial space. Extension cords run across foot traffic areas and under floor mats.',
         photo_url: '/uploads/seed/hazard-02.jpg'
     },
-    // ── Brgy. 7 (Poblacion) ───────────────────────────────────────────────────
     {
         barangay: 'Brgy. 7 (Poblacion)',
         title:    'Congested informal housing cluster, narrow internal alley',
@@ -168,7 +134,6 @@ const HAZARDS_RAW = [
         description: 'A cluster of 12–15 closely spaced residential units constructed from wood, plywood, and tarpaulin. The main ingress alley is approximately 1.2 meters wide — impassable by fire apparatus. Open cooking stalls operate within the cluster. No visible fire extinguishers.',
         photo_url: '/uploads/seed/hazard-03.jpg'
     },
-    // ── Brgy. 12 (Poblacion) ──────────────────────────────────────────────────
     {
         barangay: 'Brgy. 12 (Poblacion)',
         title:    'Improper LPG cylinder storage — ground floor of mixed-use building',
@@ -178,7 +143,6 @@ const HAZARDS_RAW = [
         description: 'Seven LPG cylinders (11 kg) found stacked on their sides in an enclosed ground-floor storage room. The space is poorly ventilated, with a cooking area directly adjacent. No gas detector or fire extinguisher is visible. The space doubles as sleeping quarters at night.',
         photo_url: '/uploads/seed/hazard-04.jpg'
     },
-    // ── Brgy. 18 (Poblacion) ──────────────────────────────────────────────────
     {
         barangay: 'Brgy. 18 (Poblacion)',
         title:    'Obstructed fire exit — market stall row',
@@ -188,7 +152,6 @@ const HAZARDS_RAW = [
         description: 'A rear fire exit in a row of market stalls is blocked by stacked cardboard boxes, merchandise pallets, and plastic containers. The exit door handle is partially bound with rope. No fire exit signage is posted. The corridor has only one accessible egress at peak trading hours.',
         photo_url: '/uploads/seed/hazard-05.jpg'
     },
-    // ── Alangilan (1) ─────────────────────────────────────────────────────────
     {
         barangay: 'Alangilan',
         title:    'Boarding house cluster — faulty wiring, overloaded circuits',
@@ -198,7 +161,6 @@ const HAZARDS_RAW = [
         description: 'A row of student boarding houses shows multiple hazardous wiring conditions: single circuits serving 6–8 rooms, meters bypassed in two units, and exposed wire junctions above sleeping areas. Overloaded extensions are present in every room inspected. Smoke detectors are absent throughout.',
         photo_url: '/uploads/seed/hazard-06.jpg'
     },
-    // ── Alangilan (2) ─────────────────────────────────────────────────────────
     {
         barangay: 'Alangilan',
         title:    'LPG cylinder stockpile — ground level near dormitory row',
@@ -208,7 +170,6 @@ const HAZARDS_RAW = [
         description: 'A cluster of small eateries stores up to 15 LPG cylinders in an open area between cooking stalls and student dormitory entrances. Cylinders are not secured and some are stored on their side. One cylinder shows visible rust on the valve collar.',
         photo_url: '/uploads/seed/hazard-07.jpg'
     },
-    // ── Kumintang Ibaba (1) ───────────────────────────────────────────────────
     {
         barangay: 'Kumintang Ibaba',
         title:    'Flammable material storage — roadside hardware supply yard',
@@ -218,7 +179,6 @@ const HAZARDS_RAW = [
         description: 'Open-air storage of paint thinner, varnish, and construction solvents in a roadside yard adjacent to a residential block. No shade cover for direct sun. Containers are mostly unsealed 20-liter drums. No fire extinguisher, no "No Smoking" signage.',
         photo_url: '/uploads/seed/hazard-08.jpg'
     },
-    // ── Kumintang Ibaba (2) ───────────────────────────────────────────────────
     {
         barangay: 'Kumintang Ibaba',
         title:    'Overloaded electrical panel — commercial building lobby',
@@ -228,7 +188,6 @@ const HAZARDS_RAW = [
         description: 'Panel box in a commercial building lobby shows visible scorch marks on two breaker slots. Building management reports two tripping incidents in the past month. The panel is not locked and is accessible to tenants. One breaker slot is fitted with a higher-amperage breaker than labeled.',
         photo_url: '/uploads/seed/hazard-09.jpg'
     },
-    // ── Kumintang Ilaya ───────────────────────────────────────────────────────
     {
         barangay: 'Kumintang Ilaya',
         title:    'Dry cogon grass — road embankment and vacant lot edge',
@@ -238,7 +197,6 @@ const HAZARDS_RAW = [
         description: 'A stretch of dry cogon grass and scrub vegetation along a road embankment borders the rear wall of several residential lots. The vegetation has not been cleared for at least one dry season cycle. Discarded cigarette ends are visible at the embankment base.',
         photo_url: '/uploads/seed/hazard-10.jpg'
     },
-    // ── Pallocan West (1) ─────────────────────────────────────────────────────
     {
         barangay: 'Pallocan West',
         title:    'Market stall row — tangled overhead wiring, no fire exits',
@@ -248,7 +206,6 @@ const HAZARDS_RAW = [
         description: 'A densely packed row of market stalls with overhead wiring running between stall frames using improvised connectors. Multiple taps to a single service drop. Combustible merchandise (fabric, dry goods, plastic goods) is stored against wiring routes. The area has one visible egress corridor that narrows to under 0.8 meters.',
         photo_url: '/uploads/seed/hazard-11.jpg'
     },
-    // ── Pallocan West (2) ─────────────────────────────────────────────────────
     {
         barangay: 'Pallocan West',
         title:    'LPG cylinder stockpile — market backyard area',
@@ -258,7 +215,6 @@ const HAZARDS_RAW = [
         description: 'Approximately 20 LPG cylinders (mix of 11 kg and 22 kg) are stored in an uncovered, unventilated concrete enclosure at the rear of a market area. The enclosure is adjacent to a cooking area and is within 3 meters of a wooden structure. Some cylinders are stacked horizontally.',
         photo_url: '/uploads/seed/hazard-12.jpg'
     },
-    // ── Pallocan East ─────────────────────────────────────────────────────────
     {
         barangay: 'Pallocan East',
         title:    'Commercial kitchen — improper ventilation, open flame near combustibles',
@@ -268,7 +224,6 @@ const HAZARDS_RAW = [
         description: 'Several adjacent commercial kitchens in a row of food establishments operate without proper range hood ventilation. Cooking grease residue is visible on walls and ceiling. Cardboard packaging and paper supplies are stored within 30 cm of active cooking surfaces.',
         photo_url: '/uploads/seed/hazard-13.jpg'
     },
-    // ── Santa Clara (1) ───────────────────────────────────────────────────────
     {
         barangay: 'Santa Clara',
         title:    'Flammable goods storage — port-side warehouse',
@@ -278,18 +233,16 @@ const HAZARDS_RAW = [
         description: 'A warehouse near the port area stores paint, solvents, and petroleum-based lubricants without fire-rated wall separation. Ventilation openings are obstructed by stacked goods. No sprinkler system. Only one fire extinguisher (CO₂, expired) is visible. MSDS documents are not posted.',
         photo_url: '/uploads/seed/hazard-14.jpg'
     },
-    // ── Santa Clara — ACTIVE FIRE ──────────────────────────────────────────────
     {
         barangay: 'Santa Clara',
         title:    'Structure fire — coastal shanty cluster',
         category: 'informal_settlement', risk_level: 'heavy', status: 'active',
-        active_offset_minutes: -22,  // started 22 minutes ago (computed at seed time)
+        active_offset_minutes: -22,
         lat: 13.7532, lng: 121.0452,
         address:  'Coastal shanty row, shoreline edge, Santa Clara',
         description: '⚠️ DEMO ACTIVE FIRE: A rapidly spreading fire is consuming three to four improvised wooden and tarpaulin structures in a coastal shanty cluster along the shoreline. Adjacent structures at immediate risk. Access is restricted by a narrow dirt lane.',
         photo_url: '/uploads/seed/hazard-15.jpg'
     },
-    // ── Wawa (1) ──────────────────────────────────────────────────────────────
     {
         barangay: 'Wawa',
         title:    'Dense informal settlement — congested alleyways near shoreline',
@@ -299,18 +252,16 @@ const HAZARDS_RAW = [
         description: 'A densely packed informal settlement of approximately 30–40 residential structures in close proximity to the shoreline. Structures are constructed primarily from salvaged lumber, plywood, and nipa. Internal lanes are 0.5–0.8 meters wide. Open cooking, candle use, and improvised electrical connections are observed throughout.',
         photo_url: '/uploads/seed/hazard-16.jpg'
     },
-    // ── Wawa — ACTIVE FIRE ────────────────────────────────────────────────────
     {
         barangay: 'Wawa',
         title:    'Open burning — debris pile near residential cluster',
         category: 'illegal_burning', risk_level: 'heavy', status: 'active',
-        active_offset_minutes: -9,  // started 9 minutes ago
+        active_offset_minutes: -9,
         lat: 13.7410, lng: 121.0522,
         address:  'Vacant lot edge, Wawa coastal area',
         description: '⚠️ DEMO ACTIVE FIRE: An unattended debris-burning pile has expanded to dry surrounding vegetation within 4 meters of the nearest residential structure. Wind from the sea is accelerating spread toward the informal settlement.',
         photo_url: '/uploads/seed/hazard-17.jpg'
     },
-    // ── Bolbok (1) ────────────────────────────────────────────────────────────
     {
         barangay: 'Bolbok',
         title:    'LPG and vehicle fuel storage — terminal service area',
@@ -320,7 +271,6 @@ const HAZARDS_RAW = [
         description: 'A terminal service bay adjacent to a major transit hub stores LPG cylinders and vehicle fuel in close proximity. Fuel drums are unlabeled. The area is open to public access. Two motorcycles are parked within 1 meter of the fuel drum cluster. Cigarette butts are visible on the ground.',
         photo_url: '/uploads/seed/hazard-18.jpg'
     },
-    // ── Bolbok (2) ────────────────────────────────────────────────────────────
     {
         barangay: 'Bolbok',
         title:    'Blocked emergency exits — commercial transit terminal structure',
@@ -330,7 +280,6 @@ const HAZARDS_RAW = [
         description: 'Multiple fire exit doors in a busy transit terminal waiting area are obstructed by vendor stalls, baggage carousels, and parked trolleys. Exit signage is faded and not illuminated. The space has high pedestrian density during peak travel hours. Nearest unobstructed exit is approximately 40 meters from the far end of the waiting hall.',
         photo_url: '/uploads/seed/hazard-19.jpg'
     },
-    // ── Tabangao (1) ──────────────────────────────────────────────────────────
     {
         barangay: 'Tabangao',
         title:    'Industrial chemical compound — open-yard drum storage',
@@ -340,7 +289,6 @@ const HAZARDS_RAW = [
         description: 'A large open-yard compound contains numerous 200-liter drums labeled with flammable chemical markings. Some drums show corrosion and leakage staining at the base. The yard is adjacent to a perimeter road near a residential edge. No secondary containment bunding is visible. Fire suppression equipment is not accessible from the yard entrance.',
         photo_url: '/uploads/seed/hazard-20.jpg'
     },
-    // ── Tabangao (2) ──────────────────────────────────────────────────────────
     {
         barangay: 'Tabangao',
         title:    'LPG and fuel pipeline corridor — proximate to residential zone',
@@ -350,7 +298,6 @@ const HAZARDS_RAW = [
         description: 'An above-ground pipeline corridor runs within approximately 50 meters of the nearest residential structures. Informal housing has incrementally expanded toward the corridor over time. Pipeline inspection markers are present but condition of above-ground sections cannot be visually confirmed. Community awareness of the hazard is limited.',
         photo_url: '/uploads/seed/hazard-21.jpg'
     },
-    // ── Ilijan (1) ────────────────────────────────────────────────────────────
     {
         barangay: 'Ilijan',
         title:    'Informal settlement — adjacent to power facility perimeter',
@@ -360,7 +307,6 @@ const HAZARDS_RAW = [
         description: 'A cluster of approximately 20 informal structures has established itself adjacent to the perimeter fence of a power facility. Structures are within 15–30 meters of industrial infrastructure. Improvised electrical connections tap from the perimeter lighting circuit. Community has no formal evacuation plan.',
         photo_url: '/uploads/seed/hazard-22.jpg'
     },
-    // ── Ilijan (2) ────────────────────────────────────────────────────────────
     {
         barangay: 'Ilijan',
         title:    'Flammable chemical drums — open yard, industrial compound',
@@ -370,7 +316,6 @@ const HAZARDS_RAW = [
         description: 'Approximately 30 chemical drums (labels partially degraded) are stored in an open yard with no secondary containment. Some drums are uncapped. The yard receives direct sunlight with ambient temperatures that can reach 38–40°C during dry season. The site is downwind of the settlement cluster.',
         photo_url: '/uploads/seed/hazard-23.jpg'
     },
-    // ── Sorosoro Ibaba (1) ────────────────────────────────────────────────────
     {
         barangay: 'Sorosoro Ibaba',
         title:    'Dry brush and cogon hillside — upland fire risk zone',
@@ -380,18 +325,16 @@ const HAZARDS_RAW = [
         description: 'An extensive area of cogon grass and dried scrub brush covers an upland hillside in Sorosoro Ibaba. The area has not been cleared or maintained. Steep gradient on the upper slope will accelerate any fire spread downhill toward residential areas at the hillside base. Multiple informal paths and trails pass through the area.',
         photo_url: '/uploads/seed/hazard-24.jpg'
     },
-    // ── Sorosoro Ibaba — ACTIVE FIRE ──────────────────────────────────────────
     {
         barangay: 'Sorosoro Ibaba',
         title:    'Illegal burning of agricultural waste — spreading to brush',
         category: 'illegal_burning', risk_level: 'heavy', status: 'active',
-        active_offset_minutes: -41,  // started 41 minutes ago
+        active_offset_minutes: -41,
         lat: 13.8105, lng: 121.0885,
         address:  'Agricultural plot edge, Sorosoro Ibaba',
         description: '⚠️ DEMO ACTIVE FIRE: An agricultural waste burn on a plot edge has spread to adjacent cogon grassland. Fire is now moving upslope at an estimated 3–5 meters per minute. Smoke is visible from the main road. Nearest residential structures are approximately 80 meters downhill.',
         photo_url: '/uploads/seed/hazard-25.jpg'
     },
-    // ── Tinga Labac (1) ───────────────────────────────────────────────────────
     {
         barangay: 'Tinga Labac',
         title:    'Dry grass slope — seasonal fire risk, upland zone',
@@ -401,7 +344,6 @@ const HAZARDS_RAW = [
         description: 'A hillside grass slope covering approximately 2 hectares in Tinga Labac consists of mature, fully dried cogon grass at the peak of dry season. The area borders a narrow road used for barangay access. Downslope, within 120 meters, are the nearest residential structures of the barangay.',
         photo_url: '/uploads/seed/hazard-26.jpg'
     },
-    // ── Tinga Labac (2) ───────────────────────────────────────────────────────
     {
         barangay: 'Tinga Labac',
         title:    'Illegal burning near residential edge — dry season activity',
@@ -411,7 +353,6 @@ const HAZARDS_RAW = [
         description: 'A recent illegal burning incident at the edge of a residential lot was contained by community members using water drums. Residual hotspot smoldering is still present. The neighboring lots have dry vegetation that could reignite. Community members have been advised but no formal barangay action has been recorded.',
         photo_url: '/uploads/seed/hazard-27.jpg'
     },
-    // ── Dumantay ──────────────────────────────────────────────────────────────
     {
         barangay: 'Dumantay',
         title:    'Cogon brush — road-adjacent hillside, seasonal fire hazard',
@@ -421,7 +362,6 @@ const HAZARDS_RAW = [
         description: 'A road-adjacent hillside in Dumantay is covered with seasonal cogon grass and scattered brush. The vegetation line reaches within 2–3 meters of the road shoulder. During peak dry season, the fire risk from passing vehicle exhaust or discarded materials is elevated. No firebreak is maintained along this road edge.',
         photo_url: '/uploads/seed/hazard-28.jpg'
     },
-    // ── Calicanto (1) ─────────────────────────────────────────────────────────
     {
         barangay: 'Calicanto',
         title:    'Flammable chemical storage — roadside garage',
@@ -431,7 +371,6 @@ const HAZARDS_RAW = [
         description: 'A roadside vehicle repair garage stores paint thinner, mineral spirits, and used motor oil in unlabeled containers on open shelving adjacent to welding equipment. Smoking is observed among workers inside the garage. A single outdated dry powder extinguisher is mounted near the entrance but is partially blocked by a tire stack.',
         photo_url: '/uploads/seed/hazard-29.jpg'
     },
-    // ── Kumintang Ilaya (2) ───────────────────────────────────────────────────
     {
         barangay: 'Kumintang Ilaya',
         title:    'Overloaded outlets — residential apartment building',
@@ -443,9 +382,6 @@ const HAZARDS_RAW = [
     }
 ];
 
-// ─────────────────────────────────────────────────────────────────────────────
-// 3. FIRE HISTORY (10 records — all fictional demo data)
-// ─────────────────────────────────────────────────────────────────────────────
 const FIRE_HISTORY_RAW = [
     {
         barangay: 'Brgy. 7 (Poblacion)',
@@ -529,14 +465,9 @@ const FIRE_HISTORY_RAW = [
     }
 ];
 
-// ─────────────────────────────────────────────────────────────────────────────
-// SEED EXECUTION
-// ─────────────────────────────────────────────────────────────────────────────
-
 function seed() {
     console.log('\n[seed] Starting EmbeReady database seed...\n');
 
-    // ── Clear demo data only (preserve user reports & barangays) ─────────────
     db.exec(`
         DELETE FROM preparedness_plans WHERE hazard_id IN (SELECT id FROM hazards WHERE is_demo=1);
         DELETE FROM risk_assessments   WHERE hazard_id IN (SELECT id FROM hazards WHERE is_demo=1);
@@ -546,7 +477,7 @@ function seed() {
     `);
     console.log('[seed] Cleared existing demo data.');
 
-    // ── Insert/upsert barangays (preserves IDs for existing user-submitted hazards) ─
+    // Upserts preserve barangay IDs referenced by existing user reports.
     const upsertBrgy = db.prepare(`
         INSERT INTO barangays (name, classification, center_lat, center_lng, evacuation_center_name)
         VALUES (@name, @classification, @center_lat, @center_lng, @evacuation_center_name)
@@ -564,7 +495,6 @@ function seed() {
     }
     console.log(`[seed] Initialized ${BARANGAYS.length} barangays.`);
 
-    // ── Insert emergency contacts ─────────────────────────────────────────────
     const contactsPath = path.join(__dirname, 'contacts.json');
     const contactsRaw = fs.readFileSync(contactsPath, 'utf8').replace(/\/\*[\s\S]*?\*\/|([^:]|^)\/\/.*$/gm, '$1');
     const contacts = JSON.parse(contactsRaw);
@@ -582,7 +512,6 @@ function seed() {
     console.log(`[seed] Inserted ${contacts.length} emergency contacts.`);
     require('./fire-stations').syncFireStations(db);
 
-    // ── Insert hazards ────────────────────────────────────────────────────────
     const insertHazard = db.prepare(`
         INSERT INTO hazards
             (ref_code, title, barangay_id, category, risk_level, status,
@@ -591,7 +520,7 @@ function seed() {
                 @lat, @lng, @address, @description, @photo_url, 1, @active_started_at)
     `);
     let hazardNum = 1;
-    const hazardRefMap = {};  // title → id (for fire history lookup)
+    const hazardRefMap = {};
 
     for (const h of HAZARDS_RAW) {
         const brgyId = brgyMap[h.barangay];
@@ -600,7 +529,6 @@ function seed() {
             continue;
         }
 
-        // Compute active_started_at for active fires
         let active_started_at = null;
         if (h.status === 'active' && h.active_offset_minutes) {
             const dt = new Date(Date.now() + h.active_offset_minutes * 60 * 1000);
@@ -619,18 +547,16 @@ function seed() {
             lng:      h.lng,
             address:  h.address,
             description: h.description,
-            photo_url: h.photo_url,
+            photo_url: h.status === 'active' ? null : h.photo_url,
             active_started_at
         });
         const hazardId = result.lastInsertRowid;
         hazardRefMap[h.title] = hazardId;
 
-        // Seed observations only. Gemini assessments are created by npm run reassess.
         hazardNum++;
     }
-    console.log(`[seed] Inserted ${hazardNum - 1} hazards. Run npm run reassess for Gemini assessments and plans.`);
+    console.log(`[seed] Inserted ${hazardNum - 1} hazards. Prepared sample assessments and plans load when the app starts.`);
 
-    // ── Insert fire history ───────────────────────────────────────────────────
     const insertHistory = db.prepare(`
         INSERT INTO fire_history
             (hazard_id, barangay_id, incident_name, incident_year, severity, damage_notes, lat, lng, is_demo)
@@ -648,7 +574,6 @@ function seed() {
     console.log(`[seed] Inserted ${FIRE_HISTORY_RAW.length} fire history records.`);
 
     require('./load-mock-observations')(db);
-    // ── Print photo mapping ───────────────────────────────────────────────────
     printPhotoMapping();
 
     console.log('\n[seed] ✅ Seed complete! Run: npm run dev\n');

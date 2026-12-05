@@ -53,7 +53,7 @@ async function validateImage(file) {
             metadata.width * metadata.height > limits.imagePixels || (metadata.pages || 1) !== 1) {
             throw new Error('Unsupported image dimensions or format.');
         }
-        // Decode all pixels, not only a spoofable header. Preserve the original for evidence/scanning.
+        // Full pixel decoding validates uploads while preserving original evidence.
         await image.timeout({ seconds: 10 }).raw().toBuffer();
     } catch (cause) {
         throw Object.assign(new Error('Choose a complete, valid JPG, PNG, or WebP image within the image dimension limit.'), { status: 400, cause });
@@ -68,7 +68,7 @@ async function saveImage(file) {
     try {
         await fs.writeFile(destination, file.buffer, { flag: 'wx', mode: 0o600 });
     } catch (error) {
-        // A failed write can leave a partial file; do not delete an existing file on EEXIST.
+        // Partial writes are removed; EEXIST identifies a file owned by an earlier write.
         if (error.code !== 'EEXIST') await fs.unlink(destination).catch(() => {});
         throw error;
     }
