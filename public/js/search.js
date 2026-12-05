@@ -1,45 +1,27 @@
-/**
- * public/js/search.js
- * ─────────────────────────────────────────────────────────────────────────────
- * EmbeReady — Location Search Module
- * Matches Google Maps ground truth for Batangas City:
- * - Prioritizes official Batangas City barangays and landmarks
- * - Cleans OSM boundary hierarchy artifacts (e.g. Alangilan vs Banaba South)
- * - Returns clean "{Place}, Batangas City" labels
- * ─────────────────────────────────────────────────────────────────────────────
- */
-
 import { nominatimSearch, localGeocode } from './api.js';
 
 const BOUNDS = { south: 13.60, north: 13.85, west: 120.93, east: 121.14 };
 
-// ── Quick-jump locations ──────────────────────────────────────────────────────
 export const QUICK_JUMPS = [
     { label: 'Poblacion',       lat: 13.7565, lng: 121.0583 },
-    { label: 'Batangas Port',   lat: 13.7552, lng: 121.0440 },
+    { label: 'Port Terminal 3', lat: 13.7521977, lng: 121.0430956 },
     { label: 'Alangilan',       lat: 13.7841, lng: 121.0722 },
     { label: 'Pallocan',        lat: 13.7510, lng: 121.0478 },
-    { label: 'Grand Terminal',  lat: 13.7898, lng: 121.0623 },
+    { label: 'Grand Terminal',  lat: 13.79036, lng: 121.06162 },
     { label: 'Tabangao',        lat: 13.7142, lng: 121.0645 }
 ];
 
-/**
- * cleanPlaceLabel(r)
- * Converts raw OSM / local names into clean Google Maps-style labels:
- * e.g. "Alangilan, Batangas City" instead of "Alangilan, Banaba Ibaba"
- */
 function cleanPlaceLabel(r) {
     const rawName = (r.name || (r.display_name ? r.display_name.split(',')[0] : '')).trim();
     if (!rawName) return 'Batangas City';
 
-    // If local DB item with a parent barangay
     if (r.barangay_name && r.barangay_name !== rawName) {
         return `${rawName}, ${r.barangay_name}, Batangas City`;
     }
 
     if (r.display_name) {
         const parts = r.display_name.split(',').map(s => s.trim());
-        // Remove erroneous OSM boundary inclusions like Banaba Ibaba/South on Alangilan or Bolbok
+        // OSM sometimes includes Banaba Ibaba/South boundaries in Alangilan or Bolbok labels.
         const filtered = parts.filter(p => {
             if ((rawName.toLowerCase() === 'alangilan' || rawName.toLowerCase() === 'bolbok') && p.toLowerCase().includes('banaba')) {
                 return false;
@@ -56,7 +38,6 @@ function cleanPlaceLabel(r) {
         }
     }
 
-    // Default clean format
     if (rawName.toLowerCase().includes('batangas city')) return rawName;
     return `${rawName}, Batangas City`;
 }
@@ -76,16 +57,10 @@ function cleanPlaceType(r) {
     return 'Place';
 }
 
-/**
- * search(query)
- * Runs local geocode first (guaranteed official Batangas landmarks and barangays)
- * supplemented by Nominatim for streets and specific buildings.
- */
 export async function search(query) {
     if (!query || query.trim().length < 2) return { results: [], offline: false };
     const q = query.trim();
 
-    // 1. Local database search (instant, official Batangas City data)
     let localResults = [];
     try {
         const local = await localGeocode(q);
@@ -100,7 +75,6 @@ export async function search(query) {
         console.warn('[Search] Local geocode failed:', err.message);
     }
 
-    // 2. Online Nominatim search (for streets, specific addresses)
     let onlineResults = [];
     try {
         const online = await nominatimSearch(q);
@@ -112,14 +86,11 @@ export async function search(query) {
             source: 'online'
         })).filter(r => inBounds(r.lat, r.lng));
     } catch (err) {
-        // Offline or network error
     }
 
-    // Merge and deduplicate by label/coordinates
     const seen = new Set();
     const merged = [];
 
-    // Prioritize official local barangays & landmarks first
     for (const item of [...localResults, ...onlineResults]) {
         const lat = Number(item.lat);
         const lng = Number(item.lng);

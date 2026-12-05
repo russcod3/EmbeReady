@@ -25,7 +25,6 @@ function syncFireStations(db) {
 
     db.exec('SAVEPOINT sync_fire_stations');
     try {
-        // Retire only the three explicitly removed stations and their old aliases.
         db.prepare("DELETE FROM fire_stations WHERE id IN ('fire-03','fire-04','fire-05')").run();
         const retired = /Bauan (?:Fire Station|FS)|Ibaan (?:Fire Station|FS)|North FS|Fire Station \(North\)/i;
         const removeContact = db.prepare('DELETE FROM emergency_contacts WHERE id = ?');

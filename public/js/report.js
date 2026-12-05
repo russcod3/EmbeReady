@@ -1,3 +1,5 @@
+import { assessmentRiskLabel } from './assessment-copy.js';
+import { factorTotalLabel } from './risk-cards.js';
 import { playReportSuccess } from './report-success.js';
 import S from '../strings.js';
 import { escapeHtml } from './utils.js';
@@ -5,19 +7,20 @@ import { fetchBarangays, fetchContacts, submitReport, logReportAction } from './
 import { initReportMiniMap } from './map.js';
 import { responderContacts } from './report-contacts.js';
 import { changeReportLayout, enterReportDialog, exitReportDialog, cancelReportMotion, afterReportMotion } from './report-motion.js';
-import { createReportSteps, OBSERVATION_STEPS } from './report-steps.js';
+import { createReportSteps } from './report-steps.js';
 
 let _formEl, _modalEl, _miniMapCtrl, _onReportSuccess;
-let _barangays = [], _contacts = [], _nearest = null, _pinConfirmed = false;
+let _barangays = [], _contacts = [], _pinConfirmed = false;
 let _miniMapFrame = 0, _miniMapSize = '';
 const _steps = createReportSteps();
 let _riskExpanded = false, _transitioning = false, _pendingTransition = null;
 const STEP_INPUTS = {
-    category:'report-category', title:'report-title', address:'report-address', description:'report-desc', photo:'report-photo-input',
-    structure:'observation-structure_material', people:'observation-proximity_to_people', exits:'observation-escape_routes',
-    access:'observation-truck_access', safeguards:'observation-safeguards', barangay:'report-barangay'
+    category:'report-category', title:'report-title', photo:'report-photo-input',
+    barangay:'report-barangay'
 };
-const OPTIONAL_STEPS = new Set(['address','description','photo',...OBSERVATION_STEPS]);
+const FACTOR_STEPS = ['ignition_sources', 'fuel_combustibles', 'proximity_to_people', 'truck_access'];
+const CUSTOM_FACTOR_STEPS = FACTOR_STEPS.filter(step=>step!=='proximity_to_people');
+for (const step of FACTOR_STEPS) STEP_INPUTS[step] = 'report-' + step;
 const el = id => document.getElementById(id);
 const isLive = () => el('report-type').value === 'live_fire';
 const inBounds = (lat,lng) => Number.isFinite(lat) && Number.isFinite(lng) && lat>=13.60 && lat<=13.85 && lng>=120.93 && lng<=121.14;
@@ -32,10 +35,6 @@ export function initReportForm(onReportSuccess) {
     _modalEl.addEventListener('cancel',event=>{event.preventDefault();closeModal();});
     el('report-section').addEventListener('cancel',event=>{event.preventDefault();closeReportPanel();});
     document.querySelectorAll('[data-report-step]').forEach(setupFieldStep);
-    document.querySelectorAll('[data-observations-choice]').forEach(button=>button.addEventListener('click',()=>{
-        if(_steps.active!=='observations'||_transitioning)return;
-        transitionReport(()=>{_steps.observations(button.dataset.observationsChoice==='add');_steps.advance();});
-    }));
     _formEl.addEventListener('submit',handleFormSubmit);
     _modalEl.querySelector('.modal-close-btn').addEventListener('click',closeModal);
     el('modal-action-done').addEventListener('click',closeModal);
@@ -43,27 +42,33 @@ export function initReportForm(onReportSuccess) {
     el('report-section').addEventListener('close',()=>{cancelReportMotion(el('report-section'));el('report-section').classList.remove('is-open');delete el('report-section').dataset.closing;});
     el('back-to-map-btn').addEventListener('click',closeReportPanel);
     el('report-location-step').addEventListener('toggle',()=>{if(el('report-location-step').open) refreshMiniMap();});
-    el('report-barangay').addEventListener('change',()=>{updateNearestLabel();if(_steps.active==='barangay')advanceReport();});
-    el('report-category').addEventListener('change',()=>{if(_steps.active==='category')advanceReport();});
+    el('report-barangay').addEventListener('change',()=>{updateBarangayLabel();updateReportProgress();if(_steps.active==='barangay')advanceReport();});
+    for (const step of ['category', ...FACTOR_STEPS]) {
+        el(STEP_INPUTS[step]).addEventListener('change',()=>{
+            updateReportProgress();
+            if(_steps.active!==step)return;
+            if(CUSTOM_FACTOR_STEPS.includes(step)&&el(STEP_INPUTS[step]).value==='other'){
+                el(STEP_INPUTS[step]+'-custom').focus({preventScroll:true});
+                return;
+            }
+            advanceReport();
+        });
+    }
     _formEl.addEventListener('input',updateReportProgress);
     window.addEventListener('resize',()=>{cancelReportMotion(el('report-section'));settleReportTransition();updateReportProgress();refreshMiniMap();});
     window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',()=>{
         cancelReportMotion(el('report-section'));settleReportTransition();updateReportProgress();refreshMiniMap();
     });
     updateReportText(); updateReportProgress();
-    fetchBarangays().then(rows=>{
-        _barangays=rows;
-        const select=el('report-barangay');
-        for(const b of rows) { const option=document.createElement('option');option.value=b.id;option.textContent=b.name;select.append(option); }
-        if (_pinConfirmed) updateNearestLabel();
-    }).catch(()=>{});
+    fetchBarangays().then(setupBarangayOptions).catch(()=>{});
     fetchContacts().then(rows=>{_contacts=rows;}).catch(()=>{});
     window.addEventListener('language:changed', () => {
         updateReportText();updateReportProgress();
         if (!_pinConfirmed) el('report-coords-display').textContent=S.flow.noPin;
         else el('report-location-summary').textContent=inBounds(Number(el('report-lat').value),Number(el('report-lng').value))?S.flow.pinned:S.flow.outside;
-        if (!el('report-photo-input').files?.length) el('photo-upload-label').textContent=S.flow.photoPrompt;
-        updateNearestLabel();
+        const photo=el('report-photo-input').files?.[0];
+        el('photo-upload-label').textContent=photo?`${photo.name} · ${Math.round(photo.size/1024)} KB`:S.flow.photoPrompt;
+        updateBarangayLabel();
         _miniMapCtrl?.setZoomLabels(S.flow.zoomIn,S.flow.zoomOut);
     });
 }
@@ -113,7 +118,7 @@ function focusCurrentStep() {
     if(_riskExpanded)return;
     const step=el(`report-${_steps.active}-step`);
     if(!step?.open)return;
-    const target=step.querySelector('input:not([type="hidden"]):not([type="file"]),select,textarea,.photo-upload-area,[data-observations-choice]');
+    const target=step.querySelector('input:not([type="hidden"]):not([type="file"]),select:not([hidden]),[role="listbox"]:not([hidden]),textarea,.photo-upload-area');
     target?.focus({preventScroll:true});
     step.scrollIntoView({block:'nearest',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
 }
@@ -135,18 +140,68 @@ function renderMiniMap() {
             el('report-lat').value=lat.toFixed(6);el('report-lng').value=lng.toFixed(6);
             el('report-coords-display').textContent=`${lat.toFixed(5)}°N, ${lng.toFixed(5)}°E`;
             el('report-location-summary').textContent=inBounds(lat,lng)?S.flow.pinned:S.flow.outside;
-            updateNearestLabel();
+            updateBarangayLabel();
             updateReportProgress();
         });
     }
     if (_miniMapCtrl&&size!==_miniMapSize) {_miniMapSize=size;_miniMapCtrl.invalidate();}
 }
-function updateNearestLabel() {
-    const lat=Number(el('report-lat').value), lng=Number(el('report-lng').value);
-    const distance=b=>(Number(b.center_lat)-lat)**2+((Number(b.center_lng)-lng)*Math.cos(lat*Math.PI/180))**2;
-    _nearest=_pinConfirmed?_barangays.reduce((nearest,b)=>!nearest||distance(b)<distance(nearest)?b:nearest,null):null;
+function setupBarangayOptions(rows) {
+    _barangays=rows;
+    if(!rows.length)return;
+    const select=el('report-barangay'),list=el('report-barangay-options');
+    const options=rows.map(row=>{
+        const option=document.createElement('option');
+        option.value=row.id;option.textContent=row.name;select.append(option);
+        const item=document.createElement('div');
+        item.id='report-barangay-option-'+row.id;
+        item.dataset.value=String(row.id);
+        item.setAttribute('role','option');
+        item.setAttribute('aria-selected','false');
+        item.textContent=row.name;
+        return item;
+    });
+    list.replaceChildren(...options);
+    function activate(item) {
+        const previous=el(list.getAttribute('aria-activedescendant'));
+        if(previous)delete previous.dataset.active;
+        item.dataset.active='true';
+        list.setAttribute('aria-activedescendant',item.id);
+        if(item.offsetTop<list.scrollTop)list.scrollTop=item.offsetTop;
+        else if(item.offsetTop+item.offsetHeight>list.scrollTop+list.clientHeight){
+            list.scrollTop=item.offsetTop+item.offsetHeight-list.clientHeight;
+        }
+    }
+    function choose(item) {
+        if(_steps.active!=='barangay'||_transitioning||!_barangays.some(row=>String(row.id)===item.dataset.value))return;
+        select.value=item.dataset.value;
+        select.dispatchEvent(new Event('change',{bubbles:true}));
+    }
+    list.addEventListener('focus',()=>activate(options.find(item=>item.dataset.value===select.value)||options[0]));
+    list.addEventListener('click',event=>{
+        const item=event.target.closest('[role="option"]');
+        if(item)choose(item);
+    });
+    list.addEventListener('keydown',event=>{
+        const index=Math.max(0,options.indexOf(el(list.getAttribute('aria-activedescendant'))));
+        if(event.key==='Enter'||event.key===' '){event.preventDefault();choose(options[index]);return;}
+        const next={ArrowDown:Math.min(options.length-1,index+1),ArrowUp:Math.max(0,index-1),Home:0,End:options.length-1}[event.key];
+        if(!Number.isInteger(next))return;
+        event.preventDefault();activate(options[next]);
+    });
+    const focused=document.activeElement===select;
+    select.hidden=true;
+    list.hidden=false;
+    updateBarangayLabel();
+    updateReportProgress();
+    if(focused)list.focus({preventScroll:true});
+}
+function updateBarangayLabel() {
     const selected=_barangays.find(b=>String(b.id)===el('report-barangay').value);
-    el('report-nearest-barangay').textContent=selected?S.flow.selectedBarangay(selected.name):_nearest?S.flow.nearestBarangay(_nearest.name):'';
+    el('report-barangay-options').querySelectorAll('[role="option"]').forEach(item=>{
+        item.setAttribute('aria-selected',String(item.dataset.value===String(selected?.id)));
+    });
+    el('report-nearest-barangay').textContent=selected?S.flow.selectedBarangay(selected.name):'';
 }
 function setDropdownOpen(open,focusOption=false) {
     if(_transitioning||_riskExpanded===open)return;
@@ -205,27 +260,37 @@ function chooseRisk(level) {
 function validPin() {
     return _pinConfirmed&&inBounds(Number(el('report-lat').value),Number(el('report-lng').value));
 }
+function validBarangay() {
+    return _barangays.some(barangay=>String(barangay.id)===el('report-barangay').value);
+}
 function photoError() {
     const photo=el('report-photo-input').files?.[0];
     return photo?.size>5*1024*1024?S.flow.photoSizeError:photo?.size&&!['image/jpeg','image/png','image/webp'].includes(photo.type)?S.flow.photoTypeError:'';
 }
 function stepReady(step=_steps.active) {
     if(step==='risk')return false;
-    if(step==='category')return Boolean(el('report-category').value);
+    if(step==='category')return Boolean(el(STEP_INPUTS[step]).value);
+    if(FACTOR_STEPS.includes(step)){
+        const answer=el(STEP_INPUTS[step]).value;
+        if(answer!=='other')return Boolean(answer);
+        if(!CUSTOM_FACTOR_STEPS.includes(step))return false;
+        const observation=el(STEP_INPUTS[step]+'-custom').value.trim();
+        return observation.length>0&&observation.length<=300;
+    }
     if(step==='title'){const length=el('report-title').value.trim().length;return length>=5&&length<=180;}
     if(step==='photo')return !photoError();
-    if(step==='observations')return _steps.includeObservations!==null;
+    if(step==='barangay')return validBarangay();
     if(step==='location')return validPin();
-    if(step==='review')return Boolean(el('report-level').value)&&stepReady('category')&&stepReady('title')&&stepReady('photo')&&validPin();
+    if(step==='review')return validPin()&&validBarangay()&&stepReady('photo')&&(isLive()||Boolean(el('report-level').value)&&stepReady('category')&&stepReady('title')&&FACTOR_STEPS.every(stepReady));
     return true;
 }
 function stepAnswer(step) {
     if(step==='location')return _pinConfirmed?el('report-coords-display').textContent:S.flow.pin;
-    if(step==='observations')return _steps.includeObservations?S.flow.addObservations:S.flow.skipped;
     const input=el(STEP_INPUTS[step]);
     if(step==='photo')return input.files?.[0]?.name||S.flow.skipped;
-    if(step==='category')return input.value?input.selectedOptions[0].textContent:'';
-    if(step==='barangay')return input.selectedOptions[0]?.textContent||S.flow.nearestOption;
+    if(CUSTOM_FACTOR_STEPS.includes(step)&&input.value==='other')return el(input.id+'-custom').value.trim();
+    if(step==='category'||FACTOR_STEPS.includes(step))return input.value?input.selectedOptions[0].textContent:'';
+    if(step==='barangay')return _barangays.find(barangay=>String(barangay.id)===input.value)?.name||'';
     return input?.value.trim()||S.flow.skipped;
 }
 function updateReportProgress() {
@@ -236,9 +301,17 @@ function updateReportProgress() {
     el('report-followup').hidden=!level;
     el('report-hazard-step').hidden=live||!level;
     el('report-hazard-fields').disabled=live||!level;
-    el('report-barangay').disabled=live;
+    el('report-barangay').disabled=!level;
+    el('report-photo-input').disabled=!level;
     el('report-live-note').hidden=!live;
-    for(const step of OBSERVATION_STEPS)el(STEP_INPUTS[step]).disabled=live||!_steps.includeObservations;
+    for(const step of CUSTOM_FACTOR_STEPS){
+        const id=STEP_INPUTS[step];
+        const other=!live&&el(id).value==='other';
+        const custom=el(id+'-custom');
+        el(id+'-custom-wrap').hidden=!other;
+        custom.disabled=!other;
+        custom.required=other;
+    }
     for(const details of panel.querySelectorAll('[data-report-step]')) {
         const step=details.dataset.reportStep,available=Boolean(level)&&_steps.available(step);
         const expanded=available&&step===_steps.active&&!_steps.folded&&!_transitioning&&!_riskExpanded;
@@ -246,16 +319,15 @@ function updateReportProgress() {
         if(details.open!==expanded)details.open=expanded;
         details.querySelector('.report-step-body').inert=!expanded;
         const answer=details.querySelector('[data-step-answer]');
-        const text=expanded?(OPTIONAL_STEPS.has(step)?S.flow.optional:''):_steps.completed(step)||step==='location'?stepAnswer(step):'';
+        const text=expanded?(step==='photo'?S.flow.optional:''):_steps.completed(step)||step==='location'?stepAnswer(step):'';
         if(answer.textContent!==text)answer.textContent=text;
     }
     const busy=el('report-submit-btn').getAttribute('aria-busy')==='true';
     el('report-submit-btn').disabled=busy||_transitioning||_riskExpanded||!level||!stepReady();
-    const optionalEmpty=OPTIONAL_STEPS.has(_steps.active)&&!el(STEP_INPUTS[_steps.active]).value;
-    const text=busy?(live?S.flow.savingLocation:S.flow.savingReport):live?S.flow.alert:_steps.active==='review'?S.flow.submit:optionalEmpty?S.flow.skip:S.flow.continue;
+    const optionalEmpty=_steps.active==='photo'&&!el('report-photo-input').files?.length;
+    const text=busy?(live?S.flow.savingLocation:S.flow.savingReport):_steps.active==='review'?(live?S.flow.alert:S.flow.submit):optionalEmpty?S.flow.skip:S.flow.continue;
     if(el('report-submit-btn').textContent!==text)el('report-submit-btn').textContent=text;
-    panel.querySelector('.report-submit-area').hidden=_steps.active==='observations'&&!_transitioning;
-    el('report-submit-note').hidden=!live&&_steps.active!=='review';
+    el('report-submit-note').hidden=_steps.active!=='review';
 }
 function advanceReport() {
     if(_transitioning||_riskExpanded||!stepReady())return;
@@ -266,6 +338,9 @@ function updateReportText() {
     el('report-risk-value').textContent=S.flow.levels[level]||S.flow.chooseRisk;
     el('report-heading-text').textContent=!level?S.flow.question:live?S.flow.liveTitle:S.flow.hazardTitle;
     el('report-intro').textContent=!level?S.flow.intro:live?S.flow.liveIntro:S.flow.hazardIntro;
+    el('report-photo-label').setAttribute('data-i18n',live?'flow.livePhoto':'flow.photo');
+    el('report-photo-label').textContent=live?S.flow.livePhoto:S.flow.photo;
+    el('photo-dropzone').setAttribute('aria-label',live?S.flow.chooseFirePhoto:S.flow.choosePhoto);
     el('report-submit-btn').textContent=el('report-submit-btn').getAttribute('aria-busy')==='true'?(live?S.flow.savingLocation:S.flow.savingReport):(live?S.flow.alert:S.flow.submit);
     el('report-submit-note').textContent=live?S.flow.liveSubmitNote:S.flow.submitNote;
 }
@@ -281,7 +356,7 @@ function setupPhotoUpload() {
     area.addEventListener('keydown',event=>{if(['Enter',' '].includes(event.key)){event.preventDefault();input.click();}});
     input.addEventListener('change',showFile);
     ['dragenter','dragover','dragleave','drop'].forEach(name=>area.addEventListener(name,event=>{event.preventDefault();area.classList.toggle('is-dragging',name==='dragenter'||name==='dragover');}));
-    area.addEventListener('drop',event=>{if(!isLive()&&event.dataTransfer.files.length){input.files=event.dataTransfer.files;showFile();}});
+    area.addEventListener('drop',event=>{if(event.dataTransfer.files.length){input.files=event.dataTransfer.files;showFile();}});
 }
 function showErrors(messages) {
     el('form-errors-list').innerHTML=messages.map(message=>`<li>${escapeHtml(message)}</li>`).join('');
@@ -290,23 +365,24 @@ function showErrors(messages) {
 async function handleFormSubmit(event) {
     event.preventDefault();
     const submit=el('report-submit-btn');if(submit.disabled)return;
-    if(!isLive()&&_steps.active!=='review'){advanceReport();return;}
+    if(_steps.active!=='review'){advanceReport();return;}
     el('form-errors').classList.remove('is-visible');
     const live=isLive(),data=new FormData(_formEl),errors=[];
     const title=String(data.get('title')||'').trim(),lat=Number(data.get('lat')),lng=Number(data.get('lng')),photo=data.get('photo');
     if(!live&&!data.get('reported_level'))errors.push(S.flow.chooseLevelError);
     if(!live&&!data.get('category'))errors.push(S.flow.categoryError);
     if(!_pinConfirmed||!data.get('lat')||!data.get('lng')||!inBounds(lat,lng))errors.push(S.flow.pinError);
+    if(!validBarangay())errors.push(S.flow.barangayError);
     if(!live&&(title.length<5||title.length>180))errors.push(S.flow.titleError);
-    if(!live&&photo?.size>5*1024*1024)errors.push(S.flow.photoSizeError);
-    if(!live&&photo?.size&&!['image/jpeg','image/png','image/webp'].includes(photo.type))errors.push(S.flow.photoTypeError);
+    if(photo?.size>5*1024*1024)errors.push(S.flow.photoSizeError);
+    if(photo?.size&&!['image/jpeg','image/png','image/webp'].includes(photo.type))errors.push(S.flow.photoTypeError);
     if(errors.length){showErrors(errors);return;}
-    if(live){for(const key of ['title','description','address','photo','barangay_id','reported_level'])data.delete(key);}
+    if(live){for(const key of ['title','reported_level'])data.delete(key);}
     const selected=_barangays.find(b=>String(b.id)===el('report-barangay').value);
-    const barangayName=(!live&&selected?selected:_nearest)?.name;
+    const barangayName=selected?.name;
     submit.disabled=true;submit.setAttribute('aria-busy','true');submit.textContent=live?S.flow.savingLocation:S.flow.savingReport;
-    // Show contacts in the same interaction: neither a network request nor Gemini blocks access.
-    if(live)showSuccessModal({status:'active',pending:true,contacts:_contacts,barangay:{name:barangayName,inferred:true}});
+    // Emergency contacts appear immediately, independently of network or model requests.
+    if(live)showSuccessModal({status:'active',pending:true,contacts:_contacts,barangay:{name:barangayName,inferred:false}});
     try {
         const result=await submitReport(data);
         const showResult=!live||_modalEl.open;
@@ -322,7 +398,7 @@ async function handleFormSubmit(event) {
     }
 }
 function resetReport() {
-    _formEl.reset();_pinConfirmed=false;_nearest=null;
+    _formEl.reset();_pinConfirmed=false;
     _steps.reset();_pendingTransition=null;_transitioning=false;_riskExpanded=false;
     _miniMapCtrl?.clear();
     el('report-coords-display').textContent=S.flow.noPin;el('report-location-summary').textContent=S.flow.pin;el('report-nearest-barangay').textContent='';
@@ -336,7 +412,10 @@ function showSuccessModal(data,open=true) {
     el('modal-ref-number').textContent=data.pending?S.flow.savingPin:data.ref_number||'';
     const scoreBox=el('modal-ai-score-box');
     if(live)scoreBox.textContent=data.pending?S.flow.liveSaving:S.flow.liveSaved;
-    else if(data.ai_result?.assessment){const a=data.ai_result.assessment;scoreBox.textContent=`Gemini assessment: ${a.assessed_level==='heavy'?'High':a.assessed_level} · ${a.overall_score}/100. ${a.reasoning_summary}`;}
+    else if(data.ai_result?.assessment){
+        const assessment=data.ai_result.assessment;
+        scoreBox.textContent=[assessmentRiskLabel(assessment), factorTotalLabel(assessment.display_factors || assessment.factors), assessment.reasoning_summary].filter(Boolean).join(' · ');
+    }
     else scoreBox.textContent=['queued','processing'].includes(data.ai_status)?S.flow.assessing:S.flow.unavailable;
     const contacts=responderContacts(data.contacts||[],data.barangay?.name);
     el('report-contact-list').innerHTML=contacts.map((contact,index)=>`<article class="responder-card"><div class="responder-card-heading"><strong>${escapeHtml(contact.name)}</strong>${contact.mock?`<span class="sample-contact-tag">${S.flow.sampleContact}</span>`:''}</div><small>${escapeHtml(contact.jurisdiction)}${data.barangay?.inferred&&contact.agency==='barangay'?' · '+S.flow.nearestPin:''}</small>${contact.unavailable?`<p class="field-hint">${S.flow.contactUnavailable}</p>`:`<div class="contact-copy-row"><input readonly class="contact-copy-number" aria-label="${escapeHtml(contact.name)} number" value="${escapeHtml(contact.number)}"><button type="button" class="copy-contact" data-contact-index="${index}">${S.flow.copy}</button></div>`}</article>`).join('');

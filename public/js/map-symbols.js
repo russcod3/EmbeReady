@@ -1,4 +1,3 @@
-// The same artwork is used by map markers, filter buttons, and the legend.
 const SYMBOLS = Object.freeze({
     heavy: '<path d="m12 4 9 16H3Z" fill="currentColor" stroke="none"/>',
     moderate: '<path d="m12 3 9 9-9 9-9-9Z" fill="currentColor" stroke="none"/>',

@@ -1,6 +1,5 @@
 import S from '../strings.js';
 
-// Animate the clean opening frame, rather than replaying baked-in labels.
 export function initWelcomeBackground({ pauseLabel, resumeLabel, reducedLabel } = {}) {
     const landing = document.getElementById('view-landing');
     const canvas = document.getElementById('welcome-flow');
@@ -13,8 +12,7 @@ export function initWelcomeBackground({ pauseLabel, resumeLabel, reducedLabel } 
     let elapsed = 0, lastTime = 0, lastPaint = 0, sizeDirty = true;
     let typingTimer;
 
-    // Keep the current artwork frame while typing; resume after the short burst.
-    // Text entry should not compete with a decorative shader and SVG joints.
+    // Text entry pauses decorative animation to reduce input contention.
     landing.addEventListener('input', () => {
         clearTimeout(typingTimer);
         cancelAnimationFrame(frame);
@@ -29,13 +27,12 @@ export function initWelcomeBackground({ pauseLabel, resumeLabel, reducedLabel } 
         if (!canAnimate() || !render) return;
         if (lastTime) elapsed += Math.min(now - lastTime, 100);
         lastTime = now;
-        // This gentle backdrop needs only 24 fps on phones/tablets and 30 elsewhere.
         if (sizeDirty || now - lastPaint >= 1000 / (compact.matches ? 24 : 30)) {
             render(elapsed / 1000, sizeDirty);
             sizeDirty = false;
             lastPaint = now;
         }
-        // Yield between paints instead of waking JavaScript at display refresh rate.
+        // Scheduled paints avoid waking JavaScript at display refresh rate.
         wake = setTimeout(() => { frame = requestAnimationFrame(tick); }, 1000 / (compact.matches ? 24 : 30));
     };
     const sync = () => {
@@ -129,7 +126,7 @@ export function initWelcomeBackground({ pauseLabel, resumeLabel, reducedLabel } 
             gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, artwork);
             render = (seconds, resize) => {
                 if (resize) {
-                    // Bound fill cost on high-DPI devices, including tablets.
+                    // A capped pixel ratio limits fill cost on high-DPI screens.
                     const ratio = Math.min(devicePixelRatio || 1, .8, 1200 / Math.max(1, canvas.clientWidth));
                     canvas.width = Math.max(1, Math.round(canvas.clientWidth * ratio));
                     canvas.height = Math.max(1, Math.round(canvas.clientHeight * ratio));

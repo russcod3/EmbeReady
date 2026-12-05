@@ -4,15 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#18191B">
-    <meta name="description" content="EmbeReady — Community fire hazard and risk map for Batangas City, Philippines. Community reports and Gemini-generated fire risk insights. No account needed.">
+    <meta name="description" content="EmbeReady — Community fire hazard and risk map for Batangas City, Philippines. Community reports and AI-generated fire risk insights. No account needed.">
     <title>EmbeReady — Batangas City Fire Hazard & Risk Map</title>
 
     <link rel="icon" type="image/png" sizes="64x64" href="./images/ember-icon.png">
 
-    <!-- Leaflet CSS -->
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <link rel="stylesheet" href="./vendor/maplibre-gl/5.24.1/maplibre-gl.css">
 
-    <!-- Application Design System -->
     <link rel="stylesheet" href="./css/tokens.css">
     <link rel="stylesheet" href="./css/layout.css">
     <link rel="stylesheet" href="./css/components.css">
@@ -29,13 +27,14 @@
     <link rel="stylesheet" href="./css/responsive.css">
     <link rel="stylesheet" href="./css/welcome.css">
     <link rel="stylesheet" href="./css/report-flow.css">
+    <link rel="preload" href="./fonts/righteous/Righteous-Regular.ttf" as="font" type="font/ttf" crossorigin>
+    <link rel="stylesheet" href="./css/native-map.css">
+    <link rel="stylesheet" href="./css/brand.css">
+    <link rel="stylesheet" href="./css/drawer-sections.css">
 </head>
 <body>
     <div id="app">
 
-        <!-- ══════════════════════════════════════════════════════════════════════
-             VIEW 1: LANDING & SEARCH (Hero Dispatch)
-        ══════════════════════════════════════════════════════════════════════ -->
         <main id="view-landing" class="view is-active welcome-page" aria-label="Welcome to EmbeReady">
             <div class="welcome-backdrop" aria-hidden="true">
                 <div class="welcome-art">
@@ -60,13 +59,12 @@
             <section class="welcome-hero">
                 <div class="welcome-copy">
                     <span class="welcome-eyebrow" data-i18n="welcome.eyebrow">A safer community starts with us</span>
-                    <h1><span class="welcome-title-line" data-i18n="welcome.heading">Welcome to</span><br><span data-i18n="welcome.accent">EmbeReady.</span></h1>
+                    <h1><span class="welcome-title-line" data-i18n="welcome.heading">Welcome to</span><br><span class="brand-name" data-i18n="welcome.accent">EmbeReady.</span></h1>
                     <p data-i18n="welcome.intro">I’m Ember, your fire safety companion. Explore nearby fire hazards, understand the risks, and help keep Batangas City informed.</p>
                     <div class="welcome-actions">
                         <button type="button" id="landing-explore-btn" class="welcome-map-button"><span data-i18n="welcome.explore">Go to the fire hazard map</span><span class="welcome-button-arrow" aria-hidden="true">↗</span></button>
-                        <p class="welcome-button-note" data-i18n="welcome.note">Explore. Report. Be ready.</p>
                     </div>
-                    <div class="welcome-features"><span data-i18n="welcome.features.0">Community reports</span><span data-i18n="welcome.features.1">Gemini risk insights</span><span data-i18n="welcome.features.2">No account needed</span></div>
+                    <div class="welcome-features"><span data-i18n="welcome.features.0">Community reports</span><span data-i18n="welcome.features.1">Qwen risk insights</span><span data-i18n="welcome.features.2">No account needed</span></div>
                     <details class="welcome-search"><summary data-i18n="welcome.search">Jump to a barangay or landmark</summary>
                         <form id="landing-search-form" class="landing-search-form" role="search"><div class="search-input-wrap"><input type="text" id="landing-search-input" class="landing-search-input" placeholder="Search Batangas City…" autocomplete="off" aria-label="Search location in Batangas City"><div id="landing-autocomplete" class="search-autocomplete" role="listbox"></div></div><button type="submit" class="search-btn" data-i18n="landing.searchBtn">Search</button></form>
                         <div class="landing-quickjump"><span class="quickjump-label">Quick jump:</span><div id="landing-quickjump-list" style="display:contents;"></div></div>
@@ -81,18 +79,26 @@
             <footer class="welcome-footer"><span class="welcome-made-for" data-i18n="welcome.madeFor">Made for Batangas City</span><span class="welcome-footer-message" data-i18n="welcome.footer">Local awareness. Shared preparedness.</span><button type="button" id="welcome-motion-toggle" class="welcome-motion-toggle" aria-pressed="false"><svg class="welcome-pause-icon" viewBox="0 0 16 16" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M4 3h3v10H4zm5 0h3v10H9z"/></svg><svg class="welcome-play-icon" viewBox="0 0 16 16" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="m5 2 9 6-9 6z"/></svg><span class="welcome-motion-label">Pause animations</span></button></footer>
         </main>
 
-        <!-- ══════════════════════════════════════════════════════════════════════
-             VIEW 2: INTERACTIVE MAP & FIELD SHELL
-        ══════════════════════════════════════════════════════════════════════ -->
+        <dialog id="responsible-entry-dialog" class="responsible-entry-dialog" aria-labelledby="responsible-entry-title" aria-describedby="responsible-entry-description">
+            <form id="responsible-entry-form" class="responsible-entry-card">
+                <div class="responsible-entry-peek" aria-hidden="true"><div id="responsible-entry-ember"></div></div>
+                <h2 id="responsible-entry-title" tabindex="-1" autofocus data-i18n="entryNotice.title">Help keep our community informed</h2>
+                <p id="responsible-entry-description" data-i18n="entryNotice.body">Please report responsibly. Provide accurate locations, describe what you actually observed, and indicate when a detail is uncertain. Never submit fabricated incidents, misleading photos, or false emergency reports.</p>
+                <div class="responsible-entry-law"><p data-i18n="entryNotice.law">Please comply with Philippine law. Article 154(1) of the Revised Penal Code, as amended by Section 18 of Republic Act No. 10951, penalizes publishing false news that may endanger public order or damage the interests or credit of the State.</p><a href="https://lawphil.net/statutes/repacts/ra2017/ra_10951_2017.html" target="_blank" rel="noopener noreferrer" data-i18n="entryNotice.readLaw">Read the provision</a></div>
+                <div class="responsible-entry-law responsible-entry-policy"><p data-i18n="entryNotice.policy">Please read our Terms of Use and Privacy Policy to understand how to use EmbeReady responsibly and how reports, photos, locations, and browser data are handled.</p><a href="./terms-and-privacy.html" target="_blank" rel="noopener noreferrer" data-i18n="entryNotice.readPolicy">Read the Terms of Use and Privacy Policy</a></div>
+                <label class="responsible-entry-acknowledgement"><input type="checkbox" id="responsible-entry-acknowledgement" required><span data-i18n="entryNotice.acknowledgement">I understand my responsibility to report honestly and comply with applicable Philippine law.</span></label>
+                <label class="responsible-entry-acknowledgement"><input type="checkbox" id="responsible-entry-policy-acknowledgement" required><span data-i18n="entryNotice.policyAcknowledgement">I have read and agree to the Terms of Use and Privacy Policy.</span></label>
+                <div class="responsible-entry-actions"><button type="button" id="responsible-entry-back" data-i18n="entryNotice.back">Back</button><button type="submit" id="responsible-entry-continue" disabled data-i18n="entryNotice.continue">Continue to EmbeReady</button></div>
+            </form>
+        </dialog>
+
         <main id="view-map" class="view" aria-label="Interactive Map Shell">
-            <!-- Global Map Header -->
             <header class="map-header">
                 <button type="button" id="map-wordmark" class="map-header-wordmark" title="Reset city map" aria-label="EmbeReady — reset city map">
                     <img class="ember-brand" src="./images/embeready-mascot.png" width="44" height="44" alt="" decoding="async" fetchpriority="high">
                     <span class="brand-name">EmbeReady</span>
                 </button>
 
-                <!-- Header Search -->
                 <form id="map-search-form" role="search">
                     <input type="text"
                            id="map-search-input"
@@ -105,13 +111,11 @@
                 </form>
 
                 <div class="map-header-actions">
-                    <!-- Live Fire Counter -->
-                    <button type="button" id="live-fire-counter" class="live-counter is-hidden" title="Filter to active fires" aria-label="Show live fires">
+                    <button type="button" id="live-fire-counter" class="live-counter is-hidden" aria-label="Show live fires">
                         <span class="live-dot" aria-hidden="true"></span>
                         <span id="live-counter-text">0 Live</span>
                     </button>
 
-                    <!-- Infrastructure Layer Toggles -->
                     <div class="infra-toggles" role="group" aria-label="Infrastructure Layers"><h3 class="infra-heading" data-i18n="map.infrastructure">Infrastructure</h3>
                         <button id="toggle-hydrants-btn"
                                 class="infra-toggle-btn"
@@ -136,7 +140,6 @@
                         </button>
                     </div>
 
-                    <!-- Header Report Trigger -->
                     <button type="button" id="map-report-btn" class="filter-chip">
                         <span class="report-button-icon" aria-hidden="true">+</span><span data-i18n="map.reportHazard">Report hazard</span>
                     </button>
@@ -144,7 +147,6 @@
                 <div class="nav-toggles"><div class="language-switch" role="group" aria-label="Language" data-i18n-aria-label="help.language"><button type="button" data-language="en" lang="en" aria-pressed="true">English</button><button type="button" data-language="tl" lang="tl" aria-pressed="false">Tagalog</button></div><span data-theme-control></span></div>
             </header>
 
-            <!-- Filter Bar -->
             <nav class="filter-bar" aria-label="Hazard Filters">
                 <div class="level-switches" role="group" aria-label="Hazard levels" aria-describedby="filter-hint" data-i18n-aria-label="map.filterLevel">
                     <button type="button" class="filter-chip is-active" data-filter="all" aria-pressed="true" title="Hide all hazard levels"><span data-i18n="map.filterAll">All</span></button>
@@ -154,18 +156,12 @@
                     <span class="level-pill"><button type="button" class="filter-chip is-active" data-filter="low" aria-pressed="true"><span data-map-symbol="low"></span><span data-i18n="map.low">Low</span></button><button type="button" class="filter-remove" data-remove-level="low" aria-label="Hide low hazards">×</button></span>
                 </div>
                 <div id="filter-hint" class="filter-hint"><p data-i18n="map.filterHint">A glowing level is visible. Tap a level to switch it on or off, or use × to hide it. All shows every level; tap it again to hide all.</p><button type="button" id="filter-hint-dismiss" data-i18n="map.dismissTip">Got it</button></div>
-                <div id="filter-tip" class="filter-tip" hidden>
-                    <strong data-i18n="map.tipTitle">Choose what you see</strong>
-                    <p data-i18n="map.tipText">A glow means a level is shown. Use its × to hide it. Tap any level to turn it on or off. All shows every level, or hides them when all are on.</p>
-                    <button type="button" id="filter-tip-dismiss" data-i18n="map.dismissTip">Got it</button>
-                </div>
                 <p id="hazard-empty-state" class="hazard-empty-state" role="status" aria-live="polite" data-i18n="map.emptyState" hidden>No hazards shown. Tap a level to see them</p>
 
                 <div class="filter-divider"></div>
 
                 <select id="filter-barangay-select" class="filter-select" aria-label="Filter by Barangay">
                     <option value="" data-i18n="map.allBarangays">All Barangays</option>
-                    <!-- populated dynamically by app.js from /api/hazards/meta/barangays -->
                 </select>
 
                 <select id="filter-category-select" class="filter-select" aria-label="Filter by Hazard Category">
@@ -185,7 +181,6 @@
                 <div id="assessment-progress" class="assessment-progress" role="status" aria-live="polite" hidden><span class="assessment-progress-dot"></span><span id="assessment-progress-text"></span><button type="button" id="assessment-retry" data-i18n="map.retry" hidden>Retry</button></div>
             </nav>
 
-            <!-- Map Viewport Wrapper -->
             <div class="map-viewport-wrapper">
                 <div id="map" role="region" aria-label="Batangas City Fire Hazard Map"></div>
                 <p id="map-empty-state" class="map-empty-state" role="status" aria-live="polite" data-i18n="map.emptyState" hidden>No hazards shown. Tap a level to see them</p>
@@ -193,25 +188,22 @@
 
             </div>
 
-            <!-- Detail Drawer (Desktop Right Panel / Mobile Bottom Sheet) -->
             <aside id="hazard-drawer" aria-label="Hazard Details Panel">
                 <div class="drawer-close">
                     <button class="drawer-close-btn" aria-label="Close details">&times; Close</button>
                 </div>
                 <div class="drawer-inner">
-                    <!-- Dynamic hazard content rendered by drawer.js -->
                 </div>
             </aside>
 
-            <!-- Report FAB Button (Mobile / Quick access) -->
             <button id="report-fab-btn" class="report-fab" aria-label="Report new fire hazard">
                 <span class="fab-icon" aria-hidden="true">+</span>
                 <span>Report Hazard</span>
             </button>
 
-            <!-- Report Form Section (Below Map) -->
             <dialog id="report-section" aria-labelledby="report-heading-text">
                 <div class="report-section-inner">
+                    <div class="report-ember-peek" aria-hidden="true"><div id="report-ember"></div></div>
                     <div class="report-dialog-header"><div><span class="report-eyebrow"><span data-i18n="flow.eyebrow">Help your community</span></span><h2 id="report-heading-text" class="report-heading"><span data-i18n="flow.question">What are you reporting?</span></h2></div><button type="button" id="back-to-map-btn" class="dialog-close" aria-label="Close report">×</button></div>
                     <p class="report-sub" id="report-intro"><span data-i18n="flow.intro">Choose the risk level first. Then tell us what you noticed.</span></p>
                     <div id="form-errors" class="form-errors" role="alert" tabindex="-1"><div class="form-errors-title"><span data-i18n="flow.errors">Please check your report</span></div><ul id="form-errors-list"></ul></div>
@@ -221,11 +213,11 @@
                         <input type="hidden" id="report-type" name="report_type" value="hazard">
                         <input type="hidden" id="report-status" name="status" value="potential">
                         <div class="report-field">
-                            <label id="report-risk-label" class="form-label"><span data-i18n="flow.riskQuestion">What risk level are you reporting?</span></label>
+                            <label id="report-risk-label" class="form-label" for="report-risk-trigger"><span data-i18n="flow.riskQuestion">What risk level are you reporting?</span></label>
                             <div class="liquid-select" id="report-risk-dropdown">
                                 <button type="button" id="report-risk-trigger" class="liquid-trigger" aria-haspopup="listbox" aria-expanded="false" aria-controls="report-risk-options" aria-labelledby="report-risk-label report-risk-value"><span id="report-risk-value"><span data-i18n="flow.chooseRisk">Choose a risk level…</span></span><img src="./images/ui/dropdown-chevron.svg" alt="" width="32" height="32"></button>
                                 <div class="liquid-menu-grid"><div class="liquid-menu-clip"><div id="report-risk-options" class="liquid-options" role="listbox" aria-labelledby="report-risk-label" inert>
-                                    <button type="button" role="option" aria-selected="false" data-report-risk="live_fire"><span class="report-choice-icon" data-map-symbol="active"></span><span><strong><span data-i18n="flow.levels.live_fire">Live fire / emergency now</span></strong><small><span data-i18n="flow.levelHints.live_fire">Pin the fire, then open Alert.</span></small></span><img src="./images/ui/dropdown-check.svg" alt="" width="22" height="17"></button>
+                                    <button type="button" role="option" aria-selected="false" data-report-risk="live_fire"><span class="report-choice-icon" data-map-symbol="active"></span><span><strong><span data-i18n="flow.levels.live_fire">Live fire / emergency now</span></strong><small><span data-i18n="flow.levelHints.live_fire">Choose the barangay, pin the fire, then open Alert.</span></small></span><img src="./images/ui/dropdown-check.svg" alt="" width="22" height="17"></button>
                                     <button type="button" role="option" aria-selected="false" data-report-risk="heavy"><span class="report-choice-icon" data-map-symbol="heavy"></span><span><strong><span data-i18n="flow.levels.heavy">High risk</span></strong><small><span data-i18n="flow.levelHints.heavy">A serious hazard needing prompt attention.</span></small></span><img src="./images/ui/dropdown-check.svg" alt="" width="22" height="17"></button>
                                     <button type="button" role="option" aria-selected="false" data-report-risk="moderate"><span class="report-choice-icon" data-map-symbol="moderate"></span><span><strong><span data-i18n="flow.levels.moderate">Moderate risk</span></strong><small><span data-i18n="flow.levelHints.moderate">An unsafe condition that could worsen.</span></small></span><img src="./images/ui/dropdown-check.svg" alt="" width="22" height="17"></button>
                                     <button type="button" role="option" aria-selected="false" data-report-risk="low"><span class="report-choice-icon" data-map-symbol="low"></span><span><strong><span data-i18n="flow.levels.low">Low risk</span></strong><small><span data-i18n="flow.levelHints.low">A potential concern to inspect and prevent.</span></small></span><img src="./images/ui/dropdown-check.svg" alt="" width="22" height="17"></button>
@@ -233,55 +225,55 @@
                             </div>
                         </div>
                         <div id="report-followup" class="report-followup" hidden>
-                            <div id="report-live-note" class="report-live-note" hidden><strong><span data-i18n="flow.liveNoteTitle">Location first. Contact help next.</span></strong><p><span data-i18n="flow.liveNote">You won’t be asked for a description or photos. Alert opens numbers to copy and call manually.</span></p></div>
+                            <div id="report-live-note" class="report-live-note" hidden><strong><span data-i18n="flow.liveNoteTitle">Choose the barangay first.</span></strong><p><span data-i18n="flow.liveNote">Choose the barangay, then pin the fire. You can add a fire scene photo or skip it. Alert opens numbers to copy and call manually.</span></p></div>
                             <div id="report-hazard-step" hidden>
                                 <fieldset id="report-hazard-fields" class="report-steps" disabled>
                                     <details id="report-category-step" class="report-step" data-report-step="category" hidden>
                                         <summary><span id="report-category-label" data-i18n="flow.category">Hazard category</span><span class="step-summary" data-step-answer></span><img src="./images/ui/dropdown-chevron.svg" alt="" width="32" height="32"></summary>
-                                        <div class="report-step-body"><select id="report-category" name="category" class="form-select" aria-labelledby="report-category-label" required><option value="" data-i18n="flow.chooseCategory">Choose a category…</option><option value="faulty_wiring" data-i18n="categories.faulty_wiring" data-i18n-en="Faulty wiring">Faulty wiring</option><option value="overloaded_outlets" data-i18n="categories.overloaded_outlets" data-i18n-en="Overloaded outlets">Overloaded outlets</option><option value="lpg_storage" data-i18n="categories.lpg_storage" data-i18n-en="LPG / gas storage">LPG / gas storage</option><option value="dry_grass" data-i18n="categories.dry_grass" data-i18n-en="Dry grass / brush">Dry grass / brush</option><option value="blocked_exit" data-i18n="categories.blocked_exit" data-i18n-en="Blocked exit">Blocked exit</option><option value="illegal_burning" data-i18n="categories.illegal_burning" data-i18n-en="Unsafe burning">Unsafe burning</option><option value="informal_settlement" data-i18n="categories.informal_settlement" data-i18n-en="Dense structures">Dense structures</option><option value="flammable_storage" data-i18n="categories.flammable_storage" data-i18n-en="Flammable storage">Flammable storage</option><option value="other" data-i18n="categories.other" data-i18n-en="Other hazard">Other hazard</option></select></div>
+                                        <div class="report-step-body"><select id="report-category" name="category" class="form-select" aria-labelledby="report-category-label" required><option value="" disabled selected hidden data-i18n="flow.chooseCategory">Choose a category…</option><option value="faulty_wiring" data-i18n="categories.faulty_wiring" data-i18n-en="Faulty wiring">Faulty wiring</option><option value="overloaded_outlets" data-i18n="categories.overloaded_outlets" data-i18n-en="Overloaded outlets">Overloaded outlets</option><option value="lpg_storage" data-i18n="categories.lpg_storage" data-i18n-en="LPG / gas storage">LPG / gas storage</option><option value="dry_grass" data-i18n="categories.dry_grass" data-i18n-en="Dry grass / brush">Dry grass / brush</option><option value="blocked_exit" data-i18n="categories.blocked_exit" data-i18n-en="Blocked exit">Blocked exit</option><option value="illegal_burning" data-i18n="categories.illegal_burning" data-i18n-en="Unsafe burning">Unsafe burning</option><option value="informal_settlement" data-i18n="categories.informal_settlement" data-i18n-en="Dense structures">Dense structures</option><option value="flammable_storage" data-i18n="categories.flammable_storage" data-i18n-en="Flammable storage">Flammable storage</option><option value="other" data-i18n="categories.other" data-i18n-en="Other hazard">Other hazard</option></select></div>
                                     </details>
                                     <details id="report-title-step" class="report-step" data-report-step="title" hidden>
                                         <summary><span id="report-title-label" data-i18n="flow.title">Hazard title</span><span class="step-summary" data-step-answer></span><img src="./images/ui/dropdown-chevron.svg" alt="" width="32" height="32"></summary>
                                         <div class="report-step-body"><input type="text" id="report-title" name="title" class="form-input" aria-labelledby="report-title-label" placeholder="e.g. Sparking wires beside a wooden house" minlength="5" maxlength="180" required></div>
                                     </details>
-                                    <details id="report-address-step" class="report-step" data-report-step="address" hidden>
-                                        <summary><span id="report-address-label" data-i18n="flow.address">Street or nearby landmark</span><span class="step-summary" data-step-answer></span><img src="./images/ui/dropdown-chevron.svg" alt="" width="32" height="32"></summary>
-                                        <div class="report-step-body"><input type="text" id="report-address" name="address" class="form-input" aria-labelledby="report-address-label" maxlength="500" placeholder="Help others recognize the spot"></div>
+                                    <details id="report-ignition_sources-step" class="report-step" data-report-step="ignition_sources" hidden>
+                                        <summary><span id="report-ignition_sources-label" data-i18n="flow.observations.ignition_sources.label">Ignition sources</span><span class="step-summary" data-step-answer></span><img src="./images/ui/dropdown-chevron.svg" alt="" width="32" height="32"></summary>
+                                        <div class="report-step-body"><select id="report-ignition_sources" name="observation_ignition_sources" class="form-select" aria-labelledby="report-ignition_sources-label" required><option value="" disabled selected hidden data-i18n="flow.chooseObservation">Choose an observation…</option><option value="none_seen" data-i18n="flow.observations.ignition_sources.none_seen">No ignition source seen</option><option value="possible" data-i18n="flow.observations.ignition_sources.possible">Possible heat source, damaged wiring or gas leak</option><option value="active_signs" data-i18n="flow.observations.ignition_sources.active_signs">Sparks, flames or glowing embers seen</option><option value="unknown" data-i18n="flow.observations.ignition_sources.unknown">Not sure / could not observe</option><option value="other" data-i18n="flow.otherObservation">Other</option></select>
+                                            <label class="report-custom-observation" id="report-ignition_sources-custom-wrap" hidden>
+                                                <span data-i18n="flow.describeObservation">Describe what you saw</span>
+                                                <textarea id="report-ignition_sources-custom" name="observation_ignition_sources_custom" class="form-textarea" maxlength="300" rows="3" disabled></textarea>
+                                            </label>
+                                        </div>
                                     </details>
-                                    <details id="report-description-step" class="report-step" data-report-step="description" hidden>
-                                        <summary><span id="report-desc-label" data-i18n="flow.description">What can you see?</span><span class="step-summary" data-step-answer></span><img src="./images/ui/dropdown-chevron.svg" alt="" width="32" height="32"></summary>
-                                        <div class="report-step-body"><textarea id="report-desc" name="description" class="form-textarea" aria-labelledby="report-desc-label" maxlength="5000" placeholder="Describe only what you can safely observe."></textarea></div>
+                                    <details id="report-fuel_combustibles-step" class="report-step" data-report-step="fuel_combustibles" hidden>
+                                        <summary><span id="report-fuel_combustibles-label" data-i18n="flow.observations.fuel_combustibles.label">Combustibles</span><span class="step-summary" data-step-answer></span><img src="./images/ui/dropdown-chevron.svg" alt="" width="32" height="32"></summary>
+                                        <div class="report-step-body"><select id="report-fuel_combustibles" name="observation_fuel_combustibles" class="form-select" aria-labelledby="report-fuel_combustibles-label" required><option value="" disabled selected hidden data-i18n="flow.chooseObservation">Choose an observation…</option><option value="none_seen" data-i18n="flow.observations.fuel_combustibles.none_seen">No combustible materials seen</option><option value="limited" data-i18n="flow.observations.fuel_combustibles.limited">Some dry brush, paper, wood or rubbish nearby</option><option value="substantial" data-i18n="flow.observations.fuel_combustibles.substantial">Large amounts of combustibles or flammable liquids / gas nearby</option><option value="unknown" data-i18n="flow.observations.fuel_combustibles.unknown">Not sure / could not observe</option><option value="other" data-i18n="flow.otherObservation">Other</option></select>
+                                            <label class="report-custom-observation" id="report-fuel_combustibles-custom-wrap" hidden>
+                                                <span data-i18n="flow.describeObservation">Describe what you saw</span>
+                                                <textarea id="report-fuel_combustibles-custom" name="observation_fuel_combustibles_custom" class="form-textarea" maxlength="300" rows="3" disabled></textarea>
+                                            </label>
+                                        </div>
                                     </details>
-                                    <details id="report-photo-step" class="report-step" data-report-step="photo" hidden>
-                                        <summary><span id="report-photo-label" data-i18n="flow.photo">Add a photo</span><span class="step-summary" data-step-answer></span><img src="./images/ui/dropdown-chevron.svg" alt="" width="32" height="32"></summary>
-                                        <div class="report-step-body"><div id="photo-dropzone" class="photo-upload-area" role="button" tabindex="0" aria-label="Choose a hazard photo"><span id="photo-upload-label" data-i18n="flow.photoPrompt">Drop a photo or click to browse</span><span class="photo-upload-hint" data-i18n="flow.photoHint">JPG, PNG or WebP · up to 5 MB</span></div><input type="file" id="report-photo-input" name="photo" accept="image/jpeg,image/png,image/webp" aria-labelledby="report-photo-label" hidden></div>
+                                    <details id="report-proximity_to_people-step" class="report-step" data-report-step="proximity_to_people" hidden>
+                                        <summary><span id="report-proximity_to_people-label" data-i18n="flow.observations.proximity_to_people.label">People exposed (estimate)</span><span class="step-summary" data-step-answer></span><img src="./images/ui/dropdown-chevron.svg" alt="" width="32" height="32"></summary>
+                                        <div class="report-step-body"><select id="report-proximity_to_people" name="observation_proximity_to_people" class="form-select" aria-labelledby="report-proximity_to_people-label" required><option value="" disabled selected hidden data-i18n="flow.chooseObservation">Choose an observation…</option><option value="none_seen" data-i18n="flow.observations.proximity_to_people.none_seen">No people seen nearby</option><option value="one_to_five" data-i18n="flow.observations.proximity_to_people.one_to_five">About 1–5 people nearby</option><option value="six_to_twenty" data-i18n="flow.observations.proximity_to_people.six_to_twenty">About 6–20 people nearby</option><option value="over_twenty" data-i18n="flow.observations.proximity_to_people.over_twenty">More than 20 people nearby</option><option value="unknown" data-i18n="flow.observations.proximity_to_people.unknown">Not sure / cannot estimate</option></select>
+                                        </div>
                                     </details>
-                                    <details id="report-observations-step" class="report-step" data-report-step="observations" hidden>
-                                        <summary><span data-i18n="flow.observations">More site observations</span><span class="step-summary" data-step-answer></span><img src="./images/ui/dropdown-chevron.svg" alt="" width="32" height="32"></summary>
-                                        <div class="report-step-body"><p class="field-hint" data-i18n="flow.observationsHint">Only add what you already know. Leave unknown conditions blank.</p><div class="report-observation-choices"><button type="button" data-observations-choice="add" data-i18n="flow.addObservations">Add observations</button><button type="button" data-observations-choice="skip" data-i18n="flow.skipObservations">Skip observations</button></div></div>
-                                    </details>
-                                    <details id="report-structure-step" class="report-step" data-report-step="structure" hidden>
-                                        <summary><span id="observation-structure-label" data-i18n="flow.structure">Building materials and spacing</span><span class="step-summary" data-step-answer></span><img src="./images/ui/dropdown-chevron.svg" alt="" width="32" height="32"></summary>
-                                        <div class="report-step-body"><input id="observation-structure_material" name="observation_structure_material" class="form-input" aria-labelledby="observation-structure-label" maxlength="1000" placeholder="e.g. Timber walls; neighbouring home 1 m away"></div>
-                                    </details>
-                                    <details id="report-people-step" class="report-step" data-report-step="people" hidden>
-                                        <summary><span id="observation-people-label" data-i18n="flow.people">People nearby</span><span class="step-summary" data-step-answer></span><img src="./images/ui/dropdown-chevron.svg" alt="" width="32" height="32"></summary>
-                                        <div class="report-step-body"><input id="observation-proximity_to_people" name="observation_proximity_to_people" class="form-input" aria-labelledby="observation-people-label" maxlength="1000" placeholder="e.g. Occupied sleeping rooms above the shop"></div>
-                                    </details>
-                                    <details id="report-exits-step" class="report-step" data-report-step="exits" hidden>
-                                        <summary><span id="observation-exits-label" data-i18n="flow.exits">Escape routes</span><span class="step-summary" data-step-answer></span><img src="./images/ui/dropdown-chevron.svg" alt="" width="32" height="32"></summary>
-                                        <div class="report-step-body"><input id="observation-escape_routes" name="observation_escape_routes" class="form-input" aria-labelledby="observation-exits-label" maxlength="1000" placeholder="e.g. Rear exit blocked; front exit clear"></div>
-                                    </details>
-                                    <details id="report-access-step" class="report-step" data-report-step="access" hidden>
-                                        <summary><span id="observation-access-label" data-i18n="flow.access">Road and responder access</span><span class="step-summary" data-step-answer></span><img src="./images/ui/dropdown-chevron.svg" alt="" width="32" height="32"></summary>
-                                        <div class="report-step-body"><input id="observation-truck_access" name="observation_truck_access" class="form-input" aria-labelledby="observation-access-label" maxlength="1000" placeholder="e.g. Narrow alley; road entrance blocked"></div>
-                                    </details>
-                                    <details id="report-safeguards-step" class="report-step" data-report-step="safeguards" hidden>
-                                        <summary><span id="observation-safeguards-label" data-i18n="flow.safeguards">Existing safety measures</span><span class="step-summary" data-step-answer></span><img src="./images/ui/dropdown-chevron.svg" alt="" width="32" height="32"></summary>
-                                        <div class="report-step-body"><input id="observation-safeguards" name="observation_safeguards" class="form-input" aria-labelledby="observation-safeguards-label" maxlength="1000" placeholder="e.g. Working alarm; extinguisher condition unknown"></div>
+                                    <details id="report-truck_access-step" class="report-step" data-report-step="truck_access" hidden>
+                                        <summary><span id="report-truck_access-label" data-i18n="flow.observations.truck_access.label">Responder access</span><span class="step-summary" data-step-answer></span><img src="./images/ui/dropdown-chevron.svg" alt="" width="32" height="32"></summary>
+                                        <div class="report-step-body"><select id="report-truck_access" name="observation_truck_access" class="form-select" aria-labelledby="report-truck_access-label" required><option value="" disabled selected hidden data-i18n="flow.chooseObservation">Choose an observation…</option><option value="clear" data-i18n="flow.observations.truck_access.clear">Road appears wide and clear</option><option value="limited" data-i18n="flow.observations.truck_access.limited">Road appears narrow, steep or partly blocked</option><option value="blocked" data-i18n="flow.observations.truck_access.blocked">Access appears blocked or footpath only</option><option value="unknown" data-i18n="flow.observations.truck_access.unknown">Not sure / could not observe</option><option value="other" data-i18n="flow.otherObservation">Other</option></select>
+                                            <label class="report-custom-observation" id="report-truck_access-custom-wrap" hidden>
+                                                <span data-i18n="flow.describeObservation">Describe what you saw</span>
+                                                <textarea id="report-truck_access-custom" name="observation_truck_access_custom" class="form-textarea" maxlength="300" rows="3" disabled></textarea>
+                                            </label>
+                                        </div>
                                     </details>
                                 </fieldset>
                             </div>
+                            <details id="report-barangay-step" class="report-step" data-report-step="barangay" hidden>
+                                <summary><span id="report-barangay-label">Barangay</span><span class="step-summary" data-step-answer></span><img src="./images/ui/dropdown-chevron.svg" alt="" width="32" height="32"></summary>
+                                <div class="report-step-body"><div id="report-barangay-field" class="report-field"><p class="field-hint" data-i18n="flow.barangayHint">Choose the barangay where the hazard is located.</p><select id="report-barangay" name="barangay_id" class="form-select" aria-labelledby="report-barangay-label" required><option value="" disabled selected hidden data-i18n="flow.chooseBarangay">Select a barangay…</option></select><div id="report-barangay-options" class="liquid-options barangay-options" role="listbox" aria-labelledby="report-barangay-label" aria-required="true" tabindex="0" hidden></div></div></div>
+                            </details>
                             <details id="report-location-step" class="report-step" data-report-step="location" hidden>
                                 <summary><span data-i18n="flow.where">Where is it?</span><span id="report-location-summary" class="step-summary" data-step-answer></span><img src="./images/ui/dropdown-chevron.svg" alt="" width="32" height="32"></summary>
                                 <div class="report-step-body">
@@ -292,12 +284,12 @@
                                     <div id="report-nearest-barangay" class="field-hint" aria-live="polite"></div>
                                 </div>
                             </details>
-                            <details id="report-barangay-step" class="report-step" data-report-step="barangay" hidden>
-                                <summary><span id="report-barangay-label">Barangay</span><span class="step-summary" data-step-answer></span><img src="./images/ui/dropdown-chevron.svg" alt="" width="32" height="32"></summary>
-                                <div class="report-step-body"><div id="report-barangay-field" class="report-field"><span class="field-optional" data-i18n="flow.correction">optional correction</span><select id="report-barangay" name="barangay_id" class="form-select" aria-labelledby="report-barangay-label"><option value="" data-i18n="flow.nearestOption">Use nearest barangay to pin</option></select></div></div>
+                            <details id="report-photo-step" class="report-step" data-report-step="photo" hidden>
+                                <summary><span id="report-photo-label" data-i18n="flow.photo">Add a photo</span><span class="step-summary" data-step-answer></span><img src="./images/ui/dropdown-chevron.svg" alt="" width="32" height="32"></summary>
+                                <div class="report-step-body"><div id="photo-dropzone" class="photo-upload-area" role="button" tabindex="0" aria-label="Choose a report photo"><span id="photo-upload-label" data-i18n="flow.photoPrompt">Drop a photo or click to browse</span><span class="photo-upload-hint" data-i18n="flow.photoHint">JPG, PNG or WebP · up to 5 MB</span></div><input type="file" id="report-photo-input" name="photo" accept="image/jpeg,image/png,image/webp" aria-labelledby="report-photo-label" hidden></div>
                             </details>
                         </div>
-                        <div class="report-submit-area"><button type="submit" id="report-submit-btn" class="submit-btn" disabled><span data-i18n="flow.submit">Submit hazard report</span></button><p id="report-submit-note" class="field-hint"><span data-i18n="flow.submitNote">Gemini assesses the information you provide.</span></p></div>
+                        <div class="report-submit-area"><button type="submit" id="report-submit-btn" class="submit-btn" disabled><span data-i18n="flow.submit">Submit hazard report</span></button><p id="report-submit-note" class="field-hint"><span data-i18n="flow.submitNote">The assessment uses the observations you provide.</span></p></div>
                     </form>
                 </div>
             </dialog>
@@ -310,9 +302,6 @@
             <div id="faq-content" class="faq-content"></div>
         </dialog>
 
-        <!-- ══════════════════════════════════════════════════════════════════════
-             MODAL: SUBMISSION CONFIRMATION & ACTION PROMPT
-        ══════════════════════════════════════════════════════════════════════ -->
         <dialog id="report-modal" class="modal-overlay" aria-labelledby="modal-title-text">
             <div class="modal-box">
                 <div class="modal-header"><div><h3 id="modal-title-text" class="modal-title">Report saved</h3><div id="modal-ref-number" class="modal-ref"></div></div><button type="button" class="modal-close-btn dialog-close" aria-label="Close contacts">×</button></div>
@@ -320,17 +309,12 @@
             </div>
         </dialog>
 
-        <!-- ══════════════════════════════════════════════════════════════════════
-             TOAST NOTIFICATIONS
-        ══════════════════════════════════════════════════════════════════════ -->
         <div id="toast-container" aria-live="polite"></div>
 
     </div>
 
-    <!-- Leaflet JS -->
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script src="./vendor/maplibre-gl/5.24.1/maplibre-gl-csp.js"></script>
 
-    <!-- Main Application Entrypoint -->
     <script type="module" src="./js/app.js"></script>
     <script type="module" src="./js/experience.js"></script>
     <script type="module" src="./js/ember.js"></script>

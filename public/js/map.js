@@ -1,17 +1,11 @@
-/**
- * public/js/map.js
- * ─────────────────────────────────────────────────────────────────────────────
- * EmbeReady — Leaflet Map Module
- * Controls main interactive map, hazard markers, live pulses,
- * filtering on the map layer, and report mini-map.
- * ─────────────────────────────────────────────────────────────────────────────
- */
+import { MapUI } from './map-engine.js';
 
 import { mapSymbolMarkup } from './map-symbols.js';
 import S, { getLanguage } from '../strings.js';
 
 const BATANGAS_CENTER = [13.7565, 121.0583];
 const DEFAULT_ZOOM = 14;
+const MAX_MAP_ZOOM = 22;
 
 let _map = null;
 let _markerGroup = null;
@@ -21,43 +15,45 @@ let _miniMap = null;
 let _miniPin = null;
 const _hazardMarkers=new Map();
 
-// ── Tile layer factory ────────────────────────────────────────────────────────
-/**
- * buildTileLayer()
- * Returns an OpenStreetMap tile layer with retina/HiDPI support.
- * detectRetina:true tells Leaflet to request tiles at zoom+1 and scale them
- * down by 2×, producing pixel-perfect sharpness on HiDPI/Retina screens.
- * 100% free, no API key required, ever.
- */
-function buildTileLayer() {
-    return L.tileLayer(
-        'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-        {
-            maxZoom: 19,
-            minZoom: 3,
-            tileSize: 256,
-            detectRetina: true,
-            updateWhenZooming: false,
-            updateWhenIdle: true,
-            attribution:
-                '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> contributors'
-        }
-    );
+function addZoomFeedback(map, control) {
+    const buttons = control.getContainer();
+    const movingElements = [buttons, map.getContainer()];
+    const fadeZoomControls = event => {
+        if (event.originalEvent) movingElements.forEach(element => element.classList.add('is-map-moving'));
+    };
+    map.on('movestart', fadeZoomControls);
+    map.on('move', fadeZoomControls);
+    map.on('moveend', () => movingElements.forEach(element => element.classList.remove('is-map-moving')));
+    const zoomLevel = document.createElement('output');
+    zoomLevel.className = 'map-zoom-level';
+    zoomLevel.setAttribute('aria-live', 'polite');
+    zoomLevel.setAttribute('aria-atomic', 'true');
+    let zoomNoticeTimer;
+    let previousZoom = map.getZoom();
+    map.on('zoomend', () => {
+        const currentZoom = map.getZoom();
+        if (currentZoom === previousZoom) return;
+        previousZoom = currentZoom;
+        clearTimeout(zoomNoticeTimer);
+        zoomLevel.textContent = `Zoom ${currentZoom}`;
+        zoomLevel.classList.add('is-visible');
+        zoomNoticeTimer = setTimeout(() => zoomLevel.classList.remove('is-visible'), 1000);
+    });
+    buttons.append(zoomLevel);
 }
 
-/**
- * initMap(containerId, onSelectHazard)
- * Initializes main Leaflet map.
- */
 export function initMap(containerId = 'map', onSelectHazard = null) {
     if (_map) return _map;
 
     _onSelectHazard = onSelectHazard;
 
-    _map = L.map(containerId, {
+    _map = MapUI.map(containerId, {
         center: BATANGAS_CENTER,
         zoom: DEFAULT_ZOOM,
+        maxZoom: MAX_MAP_ZOOM,
+        minZoom: 3,
         zoomControl: false,
+        zoomAnimation: false,
         attributionControl: true,
         preferCanvas: true,
         zoomSnap: 0.25,
@@ -66,32 +62,13 @@ export function initMap(containerId = 'map', onSelectHazard = null) {
         wheelPxPerZoomLevel: 160
     });
 
-    // Keep zoom controls above the legend, with the current level below them.
-    const zoomControl = L.control.zoom({ position: 'bottomleft' }).addTo(_map);
+    const zoomControl = MapUI.control.zoom({ position: 'bottomleft' }).addTo(_map);
     zoomControl.getContainer().classList.add('map-zoom-control');
-    const zoomLevel = document.createElement('output');
-    zoomLevel.className = 'map-zoom-level';
-    zoomLevel.setAttribute('aria-live', 'polite');
-    zoomLevel.setAttribute('aria-atomic', 'true');
-    let zoomNoticeTimer;
-    let previousZoom = _map.getZoom();
-    const updateZoomLevel = () => {
-        const currentZoom = _map.getZoom();
-        if (currentZoom === previousZoom) return;
-        previousZoom = currentZoom;
-        clearTimeout(zoomNoticeTimer);
-        zoomLevel.textContent = `Zoom ${currentZoom}`;
-        zoomLevel.classList.add('is-visible');
-        zoomNoticeTimer = setTimeout(() => zoomLevel.classList.remove('is-visible'), 1000);
-    };
-    zoomControl.getContainer().append(zoomLevel);
-    _map.on('zoomend', updateZoomLevel);
+    addZoomFeedback(_map, zoomControl);
 
-    buildTileLayer().addTo(_map);
 
-    _markerGroup = L.layerGroup().addTo(_map);
+    _markerGroup = MapUI.layerGroup().addTo(_map);
 
-    // Auto-resize observer so Leaflet instantly adapts when container becomes visible or resizes
     if (window.ResizeObserver) {
         const container = document.getElementById(containerId);
         if (container) {
@@ -107,10 +84,6 @@ export function initMap(containerId = 'map', onSelectHazard = null) {
     return _map;
 }
 
-/**
- * createHazardMarker(hazard)
- * Builds custom HTML divIcon marker.
- */
 function createHazardMarker(hazard) {
     const isLive = hazard.status === 'active';
     const symbol = isLive ? 'active' : (hazard.risk_level === 'high' ? 'heavy' : hazard.risk_level || 'pending');
@@ -128,16 +101,15 @@ function createHazardMarker(hazard) {
         </div>
     `;
 
-    const icon = L.divIcon({
+    const icon = MapUI.icon({
         className: 'er-marker-wrapper',
         html,
         iconSize: [28, 28],
         iconAnchor: [14, 14]
     });
 
-    const marker = L.marker([hazard.lat, hazard.lng], { icon, title: hazard.title, alt: hazard.title, riseOnHover: true, riseOffset: 500 });
+    const marker = MapUI.marker([hazard.lat, hazard.lng], { icon, title: hazard.title, alt: hazard.title, riseOnHover: true, riseOffset: 500 });
 
-    // Custom tooltip
     const previousFire = hazard.active_started_at && S.statuses[hazard.status];
     const riskLevelDisplay = (isLive ? S.map.filterLive : previousFire || (S.map[hazard.risk_level] || (hazard.ai_status==='unavailable'?S.drawer.unavailable:hazard.ai_status==='completed'?S.drawer.moreEvidence:S.drawer.assessing))).toUpperCase();
     const sourceLabel=hazard.status!=='active'&&hazard.reported_level&&!hazard.assessed_level?' · '+S.drawer.reporterSelected.toUpperCase():'';
@@ -164,10 +136,6 @@ function createHazardMarker(hazard) {
     return marker;
 }
 
-/**
- * renderHazards(hazardsList)
- * Clears and draws markers on the map.
- */
 export function renderHazards(hazardsList = []) {
     if (!_markerGroup) return;
     const ids=new Set(hazardsList.map(h=>h.id));
@@ -185,9 +153,6 @@ export function renderHazards(hazardsList = []) {
     return { total: hazardsList.length, active: activeCount };
 }
 
-/**
- * flyTo(lat, lng, zoom = 16)
- */
 export function flyTo(lat, lng, zoom = 16) {
     if (!_map) return;
     _map.flyTo([lat, lng], zoom, {
@@ -196,10 +161,6 @@ export function flyTo(lat, lng, zoom = 16) {
     });
 }
 
-/**
- * highlightLocation(lat, lng, label = '')
- * Drops a temporary search pulse marker at coordinates.
- */
 export function highlightLocation(lat, lng, label = '') {
     if (!_map) return;
 
@@ -208,7 +169,7 @@ export function highlightLocation(lat, lng, label = '') {
         _searchMarker = null;
     }
 
-    const icon = L.divIcon({
+    const icon = MapUI.icon({
         className: 'search-location-pin',
         html: `
             <div style="position:relative; width:24px; height:24px;">
@@ -220,10 +181,10 @@ export function highlightLocation(lat, lng, label = '') {
         iconAnchor: [12, 12]
     });
 
-    _searchMarker = L.marker([lat, lng], { icon }).addTo(_map);
+    _searchMarker = MapUI.marker([lat, lng], { icon }).addTo(_map);
 
     if (label) {
-        _searchMarker.bindTooltip(label, {
+        _searchMarker.bindTooltip(escapeHtml(label), {
             permanent: true,
             direction: 'top',
             offset: [0, -14],
@@ -234,9 +195,6 @@ export function highlightLocation(lat, lng, label = '') {
     flyTo(lat, lng, 16);
 }
 
-/**
- * clearSearchMarker()
- */
 export function clearSearchMarker() {
     const hadMarker = Boolean(_searchMarker);
     if (_searchMarker && _map) {
@@ -246,27 +204,16 @@ export function clearSearchMarker() {
     return hadMarker;
 }
 
-/**
- * getMapInstance()
- * Returns the initialized Leaflet map instance for use by other modules.
- */
 export function getMapInstance() {
     return _map;
 }
 
-/**
- * resetView()
- */
 export function resetView() {
     if (!_map) return;
     clearSearchMarker();
     _map.flyTo(BATANGAS_CENTER, DEFAULT_ZOOM);
 }
 
-/**
- * invalidateSize()
- * Call when map container becomes visible or drawer expands/collapses.
- */
 export function invalidateSize() {
     if (_map) {
         _map.invalidateSize();
@@ -275,11 +222,6 @@ export function invalidateSize() {
     }
 }
 
-// ── Report Mini-Map ───────────────────────────────────────────────────────────
-
-/**
- * initReportMiniMap(containerId, onLocationChange)
- */
 export function initReportMiniMap(containerId = 'report-minimap', onLocationChange = null) {
     const el = document.getElementById(containerId);
     if (!el) return;
@@ -290,25 +232,29 @@ export function initReportMiniMap(containerId = 'report-minimap', onLocationChan
     }
 
 
-    _miniMap = L.map(containerId, {
+    _miniMap = MapUI.map(containerId, {
         center: BATANGAS_CENTER,
         zoom: 14,
+        maxZoom: MAX_MAP_ZOOM,
+        minZoom: 3,
         zoomControl: false,
+        zoomAnimation: false,
         attributionControl: true,
+        compactAttribution: false,
         scrollWheelZoom: false  // prevents trapping mouse wheel when scrolling the form
     });
 
-    buildTileLayer().addTo(_miniMap);
 
-    const zoomControl = L.control.zoom({
+    const zoomControl = MapUI.control.zoom({
         position: 'topright',
         zoomInTitle: S.flow.zoomIn,
         zoomOutTitle: S.flow.zoomOut
     }).addTo(_miniMap);
     const zoomButtons = zoomControl.getContainer();
     zoomButtons.classList.add('report-map-zoom');
+    addZoomFeedback(_miniMap, zoomControl);
 
-    const pinIcon = L.divIcon({
+    const pinIcon = MapUI.icon({
         className: 'report-pin-marker',
         html: `
             <div style="width:30px; height:30px; border-radius:50%; background:#DC2626; border:3px solid #fff; box-shadow:0 3px 10px rgba(0,0,0,0.5); display:flex; align-items:center; justify-content:center; color:#fff; font-size:14px; font-weight:bold;">
@@ -319,12 +265,11 @@ export function initReportMiniMap(containerId = 'report-minimap', onLocationChan
         iconAnchor: [15, 15]
     });
 
-    _miniPin = L.marker(BATANGAS_CENTER, {
+    _miniPin = MapUI.marker(BATANGAS_CENTER, {
         draggable: true,
         icon: pinIcon
     });
 
-    // Auto-resize observer for mini-map
     if (window.ResizeObserver) {
         const ro = new ResizeObserver(() => {
             if (_miniMap && el.clientWidth > 0 && el.clientHeight > 0) {
@@ -336,13 +281,11 @@ export function initReportMiniMap(containerId = 'report-minimap', onLocationChan
 
     // Coordinates stay empty until the reporter explicitly pins a location.
 
-    // ── Explicit pin: drag ─────────────────────────────────────────────────────
     _miniPin.on('dragend', (e) => {
         const { lat, lng } = e.target.getLatLng();
         if (onLocationChange) onLocationChange(lat, lng);
     });
 
-    // ── Explicit pin: click ────────────────────────────────────────────────────
     _miniMap.on('click', (e) => {
         const { lat, lng } = e.latlng;
         if (!_miniMap.hasLayer(_miniPin)) _miniPin.addTo(_miniMap);
@@ -352,7 +295,7 @@ export function initReportMiniMap(containerId = 'report-minimap', onLocationChan
 
     return {
         setZoomLabels: (zoomIn, zoomOut) => {
-            for (const [selector, label] of [['.leaflet-control-zoom-in', zoomIn], ['.leaflet-control-zoom-out', zoomOut]]) {
+            for (const [selector, label] of [['.er-zoom-in', zoomIn], ['.er-zoom-out', zoomOut]]) {
                 const button = zoomButtons.querySelector(selector);
                 button.title = label;
                 button.setAttribute('aria-label', label);

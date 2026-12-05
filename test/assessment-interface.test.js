@@ -120,3 +120,122 @@ test('unavailable hotlines never receive invented fallback numbers',()=>{
         }
     }
 });
+
+test('the city response card and public call link use the supplied City Hall hotline',()=>{
+    const contacts=require('../server/contacts.json');
+    const {exports:{responderContacts}}=loadFrontend('public/js/report-contacts.js',['responderContacts']);
+    const city=responderContacts(contacts,'Alangilan').find(contact=>contact.agency==='municipality');
+    assert.equal(city.name,'Batangas City Hall');assert.equal(city.number,'(043) 723 1511');assert.equal(city.unavailable,false);assert.equal(city.mock,false);
+    const {exports:{contactSectionsMarkup}}=loadFrontend('public/js/drawer-sections.js',['contactSectionsMarkup'],{S:strings.S,escapeHtml:String});
+    const markup=contactSectionsMarkup(contacts.filter(contact=>contact.facility_name==='Batangas City Hall'));
+    assert.match(markup,/Batangas City Hall/);assert.match(markup,/tel:\+63437231511/);assert.match(markup,/\(043\) 723 1511/);
+});
+
+test('seeded assessments show exactly the four current cards with their saved scores',()=>{
+    const {exports:cards}=loadFrontend('public/js/risk-cards.js',['riskCardsMarkup','factorEntries'],{
+        S:strings.S,escapeHtml:value=>value
+    });
+    const fixtures=require('../server/data/demo-assessments.json');
+    const current=require('../server/report-factor-options.json');
+    for(const fixture of Object.values(fixtures)){
+        const saved=JSON.parse(fixture.result.assessment.factors_json);
+        const entries=Array.from(cards.factorEntries(saved));
+        assert.deepEqual(entries.map(([key])=>key),Object.keys(current));
+        for(const [key,factor] of entries)assert.equal(factor,saved[key]);
+        assert.equal((cards.riskCardsMarkup(saved).match(/data-factor-index=/g)||[]).length,4);
+    }
+});
+
+test('drawer totals match the visible cards across seeded, current and incomplete assessments',()=>{
+    const fixtures=require('../server/data/demo-assessments.json');
+    const {exports:cards}=loadFrontend('public/js/risk-cards.js',['factorTotalLabel','riskCardsMarkup'],{
+        S:strings.S,escapeHtml:String
+    });
+    const {exports:{assessmentRiskLabel}}=loadFrontend('public/js/assessment-copy.js',['assessmentRiskLabel'],{S:strings.S});
+    const content={querySelectorAll:()=>[],querySelector:selector=>selector==='.drawer-header'?{after(){}}:null};
+    const {exports:drawer,context}=loadFrontend('public/js/drawer.js',['renderHazardContent'],{
+        S:strings.S,escapeHtml:String,content,clearTimeout,...cards,...copy,assessmentRiskLabel,
+        initRiskCards:()=>()=>{},photoCaptionMarkup:()=>'',guidanceSectionsMarkup:()=>'',contactSectionsMarkup:()=>''
+    });
+    require('node:vm').runInContext('_contentEl=content',context);
+    const hazard={id:1,title:'Example hazard',status:'potential'};
+    const overview=assessment=>{
+        drawer.renderHazardContent({hazard,assessment});
+        const markup=content.innerHTML.match(/<div class="risk-overview">([\s\S]*?)<\/div>/)[1];
+        assert.doesNotMatch(markup,/\/100|points from/);
+        return markup;
+    };
+    const keys=['ignition_sources','fuel_combustibles','proximity_to_people','truck_access'];
+    for(const fixture of Object.values(fixtures)){
+        const saved=fixture.result.assessment;
+        const factors=JSON.parse(saved.factors_json);
+        const total=keys.reduce((sum,key)=>sum+factors[key].score,0);
+        assert.ok(overview({...saved,factors}).includes(`${total}/60`));
+    }
+    const factors=Object.fromEntries(keys.map((key,i)=>[key,{score:[10,8,7,5][i],max_score:[20,15,15,10][i]}]));
+    const assessment={assessed_level:'low',confidence_level:'medium',overall_score:30,factors};
+    assert.match(overview(assessment),/Low risk[\s\S]*Medium confidence[\s\S]*30\/60/);
+    const seeded=fixtures['HZ-0006'].result.assessment;
+    assert.match(overview({...seeded,factors:JSON.parse(seeded.factors_json)}),/54\/60/);
+    factors.proximity_to_people.score=null;
+    assert.match(overview({...assessment,assessed_level:null}),/More evidence needed[\s\S]*23–38\/60/);
+    for(const factor of Object.values(factors))factor.score=null;
+    assert.doesNotMatch(overview({...assessment,assessed_level:null}),/risk-factor-total/);
+    factors.truck_access.score=0;
+    assert.match(overview({...assessment,assessed_level:null}),/0–50\/60/);
+});
+
+test('live incident drawers suppress saved scores while preserving guidance, contacts and location',()=>{
+    const {exports:cards}=loadFrontend('public/js/risk-cards.js',['factorTotalLabel','riskCardsMarkup'],{S:strings.S,escapeHtml:String});
+    const {exports:sections}=loadFrontend('public/js/drawer-sections.js',['guidanceSectionsMarkup','contactSectionsMarkup'],{S:strings.S,escapeHtml:String});
+    const {authoredPlan}=require('../server/precautions');
+    const saved=require('../server/data/demo-assessments.json')['HZ-0015'].result.assessment;
+    const assessment={...saved,factors:JSON.parse(saved.factors_json)};
+    const content={querySelectorAll:()=>[],querySelector:selector=>selector==='.drawer-header'?{after(){}}:null};
+    const {exports:drawer,context}=loadFrontend('public/js/drawer.js',['renderHazardContent'],{
+        S:strings.S,escapeHtml:String,content,clearTimeout,...cards,...copy,...sections,
+        initRiskCards:()=>{throw new Error('Live fire initialized score cards');},
+        assessmentRiskLabel:()=>{throw new Error('Live fire displayed a risk level');},
+        photoCaptionMarkup:()=>'',setInterval:()=>1,clearInterval(){}
+    });
+    require('node:vm').runInContext('_contentEl=content',context);
+    for(const is_demo of [0,1])for(const status of ['active','contained','resolved']){
+        const hazard={id:1,title:'Live incident',status,is_demo,active_started_at:'2026-12-04T00:00:00Z',barangay_name:'Test barangay',lat:13.75,lng:121.05,reported_level:'heavy',photo_url:is_demo?'/uploads/seed/hazard-15.jpg':null};
+        drawer.renderHazardContent({hazard,assessment,plan:authoredPlan(hazard),contacts:[{name:'Test responder',agency_type:'BFP',phone:'0431234567'}]});
+        assert.doesNotMatch(content.innerHTML,/risk-overview|risk-factor-total|factor-carousel|risk-summary/);
+        assert.doesNotMatch(content.innerHTML,/risk-panel|assessment-empty|data-emergency-jump/);
+        assert.ok(content.innerHTML.includes(strings.S.drawer.noPhotoUploaded));
+        assert.doesNotMatch(content.innerHTML,/\/uploads\/seed\/hazard-15/);
+        assert.match(content.innerHTML,/Test barangay/);
+        assert.doesNotMatch(content.innerHTML,/data-drawer-section="emergency"/);
+        assert.match(content.innerHTML,/<h3 class="precaution-subheading">What to do<\/h3>/);
+        assert.match(content.innerHTML,/<h3 class="precaution-subheading">What not to do<\/h3>/);
+        assert.match(content.innerHTML,/After the fire subsides/);
+        assert.match(content.innerHTML,/Test responder/);
+    }
+});
+
+test('future live-fire photos render, expand and fail gracefully without claiming no upload',()=>{
+    const {exports:cards}=loadFrontend('public/js/risk-cards.js',['factorTotalLabel','riskCardsMarkup'],{S:strings.S,escapeHtml:String});
+    const {exports:sections}=loadFrontend('public/js/drawer-sections.js',['guidanceSectionsMarkup','contactSectionsMarkup'],{S:strings.S,escapeHtml:String});
+    const events=new Map(),expanded=[];
+    const photo={complete:true,naturalWidth:10,style:{},nextElementSibling:{style:{}},addEventListener:(key,handler)=>events.set(key,handler)};
+    const expand={hidden:false,addEventListener:(key,handler)=>events.set('expand-'+key,handler)};
+    const content={querySelectorAll:()=>[],querySelector:selector=>selector==='.hazard-photo'?photo:selector==='.hazard-photo-expand'?expand:null};
+    const {exports:drawer,context}=loadFrontend('public/js/drawer.js',['renderHazardContent'],{
+        S:strings.S,escapeHtml:String,content,clearTimeout,...cards,...copy,...sections,
+        photoCaptionMarkup:()=>'',photoPreviewUrl:value=>value,
+        expandPhotoButton:()=>'<button class="hazard-photo-expand">Expand</button>',
+        openPhotoViewer:options=>expanded.push(options),setInterval:()=>1,clearInterval(){}
+    });
+    require('node:vm').runInContext('_contentEl=content',context);
+    const hazard={id:2,title:'Uploaded live fire',ref_code:'ER-PHOTO',is_demo:0,status:'active',photo_url:'/uploads/user/report-test.webp'};
+    drawer.renderHazardContent({hazard,contacts:[]});
+    assert.match(content.innerHTML,/<img src="\/uploads\/user\/report-test.webp"/);
+    assert.ok(!content.innerHTML.includes(strings.S.drawer.noPhotoUploaded));
+    events.get('click')();events.get('expand-click')();
+    assert.deepEqual(expanded.map(item=>item.src),[hazard.photo_url,hazard.photo_url]);
+    events.get('error')();
+    assert.equal(photo.style.display,'none');assert.equal(photo.nextElementSibling.style.display,'flex');assert.equal(expand.hidden,true);
+    assert.ok(content.innerHTML.includes(strings.S.drawer.photoUnavailable));
+});

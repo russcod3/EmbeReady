@@ -1,12 +1,10 @@
-// Measure each new layout once, then animate composited transforms. The inner
-// counter-scale keeps text, inputs and map tiles at their natural proportions.
+// Counter-scaling preserves text, input and map proportions while the surface transforms animate.
 const active = new WeakMap();
 const defaultDuration = 380;
 const easing = 'cubic-bezier(.16,1,.3,1)';
 const anchors = '.report-dialog-header,#report-intro,#form-errors,#report-risk-label,#report-risk-dropdown,#report-live-note,[data-report-step],.report-submit-area';
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-// Sample the same easing for the surface and its inverse. This avoids changing
-// element heights (and laying out the entire form) on every animation frame.
+// Matching easing for the surface and its inverse avoids per-frame layout work.
 const progress = Array.from({length:33}, (_, index) => {
     const offset = index / 32;
     let low = 0, high = 1;
@@ -22,6 +20,7 @@ const progress = Array.from({length:33}, (_, index) => {
 export function cancelReportMotion(dialog) {
     const animations = active.get(dialog);
     active.delete(dialog);
+    delete dialog.dataset.layoutMotion;
     animations?.forEach(animation => animation.cancel());
 }
 
@@ -36,6 +35,7 @@ function track(dialog, animations) {
     Promise.all(animations.map(animation => animation.finished)).then(() => {
         if (active.get(dialog) === animations) {
             active.delete(dialog);
+            delete dialog.dataset.layoutMotion;
             animations.forEach(animation => animation.cancel());
         }
     }, () => {});
@@ -62,6 +62,9 @@ export function changeReportLayout(dialog, change, {duration=defaultDuration} = 
     change();
     const after = snapshot(dialog);
     if (!before.rect.height || !after.rect.height) return;
+    // Inverse-scaled children can extend beyond the scrollport mid-animation.
+    // Overflow clipping lasts until the transition settles or is cancelled.
+    dialog.dataset.layoutMotion = 'true';
     const animations = [];
     const animate = (node, frames, options = {}) => {
         animations.push(node.animate(frames, {duration, easing:'linear', ...options}));

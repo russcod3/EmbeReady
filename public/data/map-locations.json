@@ -1,0 +1,318 @@
+[
+  {
+    "id": "alangilan-campus",
+    "name": "Batangas State University - Alangilan Campus",
+    "lat": 13.7840845,
+    "lng": 121.0743859,
+    "type": "University",
+    "barangay_name": "Alangilan",
+    "hospital_id": null,
+    "station_id": null,
+    "aliases": [
+      "Batangas State University Alangilan"
+    ],
+    "google_maps_url": "https://www.google.com/maps?cid=7950326878321975583",
+    "verified_on": "2026-12-03",
+    "verification_scope": "Google Maps place listing location; not operating status, contact details or an evacuation route"
+  },
+  {
+    "id": "pablo-borbon",
+    "name": "Batangas State University - Pablo Borbon (Main)",
+    "lat": 13.7552436,
+    "lng": 121.0528687,
+    "type": "University",
+    "barangay_name": "Poblacion",
+    "hospital_id": null,
+    "station_id": null,
+    "aliases": [
+      "Pablo Borbon Campus",
+      "BatStateU Main"
+    ],
+    "google_maps_url": "https://www.google.com/maps?cid=2627751320751180314",
+    "verified_on": "2026-12-03",
+    "verification_scope": "Google Maps place listing location; not operating status, contact details or an evacuation route"
+  },
+  {
+    "id": "grand-terminal",
+    "name": "Batangas City Grand Terminal",
+    "lat": 13.79036,
+    "lng": 121.06162,
+    "type": "Terminal",
+    "barangay_name": "Alangilan",
+    "hospital_id": null,
+    "station_id": null,
+    "aliases": [
+      "Grand Terminal"
+    ],
+    "google_maps_url": "https://www.google.com/maps?cid=12341533655911132972",
+    "verified_on": "2026-12-03",
+    "verification_scope": "Google Maps place listing location; not operating status, contact details or an evacuation route"
+  },
+  {
+    "id": "port-terminal-3",
+    "name": "Batangas Port - Passenger Terminal 3",
+    "lat": 13.7521977,
+    "lng": 121.0430956,
+    "type": "Port",
+    "barangay_name": "Santa Clara",
+    "hospital_id": null,
+    "station_id": null,
+    "aliases": [
+      "Batangas Port",
+      "Passenger Terminal 3",
+      "Batangas Port (Passenger & Cargo Terminal)"
+    ],
+    "google_maps_url": "https://www.google.com/maps?cid=9147564115277254781",
+    "verified_on": "2026-12-03",
+    "verification_scope": "Google Maps place listing location; not operating status, contact details or an evacuation route"
+  },
+  {
+    "id": "sm-batangas",
+    "name": "SM City Batangas",
+    "lat": 13.7552925,
+    "lng": 121.068434,
+    "type": "Commercial",
+    "barangay_name": "Pallocan West",
+    "hospital_id": null,
+    "station_id": null,
+    "aliases": [],
+    "google_maps_url": "https://www.google.com/maps?cid=16920361818234714206",
+    "verified_on": "2026-12-03",
+    "verification_scope": "Google Maps place listing location; not operating status, contact details or an evacuation route"
+  },
+  {
+    "id": "batmc",
+    "name": "Batangas Medical Center",
+    "lat": 13.7668617,
+    "lng": 121.0663041,
+    "type": "Hospital",
+    "barangay_name": "Kumintang Ibaba",
+    "hospital_id": "hosp-01",
+    "station_id": null,
+    "aliases": [
+      "Batangas Medical Center (BatMC)",
+      "BatMC"
+    ],
+    "google_maps_url": "https://www.google.com/maps?cid=1371902078876764357",
+    "verified_on": "2026-12-03",
+    "verification_scope": "Google Maps place listing location; not operating status, contact details or an evacuation route"
+  },
+  {
+    "id": "st-patricks",
+    "name": "St. Patrick's Hospital Medical Center",
+    "lat": 13.7561326,
+    "lng": 121.0599581,
+    "type": "Hospital",
+    "barangay_name": "Poblacion",
+    "hospital_id": "hosp-03",
+    "station_id": null,
+    "aliases": [],
+    "google_maps_url": "https://www.google.com/maps?cid=16780684665726938917",
+    "verified_on": "2026-12-03",
+    "verification_scope": "Google Maps place listing location; not operating status, contact details or an evacuation route"
+  },
+  {
+    "id": "st-camillus",
+    "name": "United Doctors of St. Camillus de Lellis Hospital and Medical Center",
+    "lat": 13.7819306,
+    "lng": 121.0559394,
+    "type": "Hospital",
+    "barangay_name": "Bolbok",
+    "hospital_id": "hosp-05",
+    "station_id": null,
+    "aliases": [
+      "United Doctors of St. Camillus de Lellis Hospital",
+      "St. Camillus"
+    ],
+    "google_maps_url": "https://www.google.com/maps?cid=6658916562425254025",
+    "verified_on": "2026-12-03",
+    "verification_scope": "Google Maps place listing location; not operating status, contact details or an evacuation route"
+  },
+  {
+    "id": "city-hall",
+    "name": "Batangas City Hall",
+    "lat": 13.7557252,
+    "lng": 121.0579157,
+    "type": "Government",
+    "barangay_name": "Poblacion",
+    "hospital_id": null,
+    "station_id": null,
+    "aliases": [
+      "City Hall"
+    ],
+    "google_maps_url": "https://www.google.com/maps?cid=11621444820341132785",
+    "verified_on": "2026-12-03",
+    "verification_scope": "Google Maps place listing location; not operating status, contact details or an evacuation route"
+  },
+  {
+    "id": "plaza-mabini",
+    "name": "Plaza Mabini",
+    "lat": 13.7552821,
+    "lng": 121.0590788,
+    "type": "Park",
+    "barangay_name": "Poblacion",
+    "hospital_id": null,
+    "station_id": null,
+    "aliases": [],
+    "google_maps_url": "https://www.google.com/maps?cid=15353465206166698682",
+    "verified_on": "2026-12-03",
+    "verification_scope": "Google Maps place listing location; not operating status, contact details or an evacuation route"
+  },
+  {
+    "id": "capitol",
+    "name": "Batangas Provincial Capitol",
+    "lat": 13.765128,
+    "lng": 121.064226,
+    "type": "Government",
+    "barangay_name": "Kumintang Ibaba",
+    "hospital_id": null,
+    "station_id": null,
+    "aliases": [],
+    "google_maps_url": "https://www.google.com/maps?cid=962957713109164278",
+    "verified_on": "2026-12-03",
+    "verification_scope": "Google Maps place listing location; not operating status, contact details or an evacuation route"
+  },
+  {
+    "id": "central-fire",
+    "name": "Batangas City Central Fire Station",
+    "lat": 13.7759897,
+    "lng": 121.0445238,
+    "type": "Fire Station",
+    "barangay_name": "Batangas City",
+    "hospital_id": null,
+    "station_id": "fire-01",
+    "aliases": [
+      "BFP Batangas City Central Fire Station",
+      "Central Fire Station"
+    ],
+    "google_maps_url": "https://www.google.com/maps?cid=1343809254778491998",
+    "verified_on": "2026-12-03",
+    "verification_scope": "Google Maps place listing location; not operating status, contact details or an evacuation route"
+  },
+  {
+    "id": "sports-center",
+    "name": "Batangas City Sports Center / Coliseum",
+    "lat": 13.7528463,
+    "lng": 121.0521748,
+    "type": "Sports",
+    "barangay_name": "Poblacion",
+    "hospital_id": null,
+    "station_id": null,
+    "aliases": [
+      "Batangas Sports Coliseum",
+      "Batangas City Sports Center"
+    ],
+    "google_maps_url": "https://www.google.com/maps?cid=18412163606685901023",
+    "verified_on": "2026-12-03",
+    "verification_scope": "Google Maps place listing location; not operating status, contact details or an evacuation route"
+  },
+  {
+    "id": "diversion-road",
+    "name": "Batangas Diversion Road",
+    "lat": 13.783848,
+    "lng": 121.0577366,
+    "type": "Highway",
+    "barangay_name": "Batangas City",
+    "hospital_id": null,
+    "station_id": null,
+    "aliases": [
+      "Diversion Road"
+    ],
+    "google_maps_url": "https://www.google.com/maps?cid=13717322690184649614",
+    "verified_on": "2026-12-03",
+    "verification_scope": "Google Maps place listing location; not operating status, contact details or an evacuation route"
+  },
+  {
+    "id": "bhsmc",
+    "name": "Batangas Healthcare Specialists Medical Center",
+    "lat": 13.7875843,
+    "lng": 121.060307,
+    "type": "Hospital",
+    "barangay_name": "Alangilan",
+    "hospital_id": "hosp-04",
+    "station_id": null,
+    "aliases": [
+      "BHSMC"
+    ],
+    "google_maps_url": "https://www.google.com/maps?cid=16669539267158049533",
+    "verified_on": "2026-12-03",
+    "verification_scope": "Google Maps place listing location; not operating status, contact details or an evacuation route"
+  },
+  {
+    "id": "golden-gate",
+    "name": "Golden Gate Batangas Hospital Inc",
+    "lat": 13.7576692,
+    "lng": 121.0617348,
+    "type": "Hospital",
+    "barangay_name": "Poblacion",
+    "hospital_id": "hosp-06",
+    "station_id": null,
+    "aliases": [],
+    "google_maps_url": "https://www.google.com/maps?cid=8948331279217393926",
+    "verified_on": "2026-12-03",
+    "verification_scope": "Google Maps place listing location; not operating status, contact details or an evacuation route"
+  },
+  {
+    "id": "nazareth",
+    "name": "Jesus of Nazareth Hospital",
+    "lat": 13.7594205,
+    "lng": 121.0769664,
+    "type": "Hospital",
+    "barangay_name": "Batangas City",
+    "hospital_id": "hosp-07",
+    "station_id": null,
+    "aliases": [],
+    "google_maps_url": "https://www.google.com/maps?cid=5850149719096786050",
+    "verified_on": "2026-12-03",
+    "verification_scope": "Google Maps place listing location; not operating status, contact details or an evacuation route"
+  },
+  {
+    "id": "poblacion-fire",
+    "name": "Poblacion Fire Substation",
+    "lat": 13.7549796,
+    "lng": 121.0514885,
+    "type": "Fire Station",
+    "barangay_name": "Poblacion",
+    "hospital_id": null,
+    "station_id": "fire-02",
+    "aliases": [
+      "Batangas City Poblacion Fire Substation"
+    ],
+    "google_maps_url": "https://www.google.com/maps?cid=1724116448538497",
+    "verified_on": "2026-12-03",
+    "verification_scope": "Google Maps place listing location; not operating status, contact details or an evacuation route"
+  },
+  {
+    "id": "volunteer-fire",
+    "name": "Batangas Filipino Chinese Volunteer Fire Brigade, Inc.",
+    "lat": 13.7564836,
+    "lng": 121.0557153,
+    "type": "Fire Station",
+    "barangay_name": "Poblacion",
+    "hospital_id": null,
+    "station_id": "fire-06",
+    "aliases": [
+      "Batangas Filipino Chinese Volunteer Fire Brigade",
+      "Fil-Chinese Volunteer Fire Brigade"
+    ],
+    "google_maps_url": "https://www.google.com/maps?cid=16810395385607567207",
+    "verified_on": "2026-12-03",
+    "verification_scope": "Google Maps place listing location; not operating status, contact details or an evacuation route"
+  },
+  {
+    "id": "alangilan-fire",
+    "name": "Alangilan Fire Substation",
+    "lat": 13.7842744,
+    "lng": 121.068725,
+    "type": "Fire Station",
+    "barangay_name": "Alangilan",
+    "hospital_id": null,
+    "station_id": "fire-07",
+    "aliases": [
+      "Alangilan Police Community Precint and Fire Sub Station"
+    ],
+    "google_maps_url": "https://www.google.com/maps?cid=4883877931666401596",
+    "verified_on": "2026-12-03",
+    "verification_scope": "Google Maps place listing location; not operating status, contact details or an evacuation route"
+  }
+]

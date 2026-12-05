@@ -1,0 +1,47 @@
+#map,#report-minimap{background:#f6f3ed;isolation:isolate}
+.er-map-frame{position:absolute;inset:0;display:block;width:100%;height:100%;z-index:1;pointer-events:none}
+:is(#map,#report-minimap):has(.maplibregl-canvas:focus-visible)>.er-map-frame{outline:3px solid #0969da;outline-offset:-3px}
+.er-zoom-control{display:flex;position:relative;overflow:visible;border:1px solid #dce4ed;border-radius:12px;background:#fff}
+.er-zoom-control a{display:block;cursor:pointer;text-align:center;font-weight:700;text-decoration:none}
+/* The parent control layer sits above markers and popups. */
+#map .maplibregl-ctrl-bottom-left{z-index:7}
+:is(#map .map-zoom-control,#report-minimap .report-map-zoom),:is(#map,#report-minimap) .maplibregl-ctrl-attrib{opacity:1;transition:opacity 160ms ease}
+:is(#map .map-zoom-control,#report-minimap .report-map-zoom).is-map-moving:not(:has(:focus-visible)){opacity:.3}
+:is(#map,#report-minimap).is-map-moving .maplibregl-ctrl-attrib:not(:has(:focus-visible)){opacity:.3}
+@media(hover:hover) and (pointer:fine){
+ :is(#map .map-zoom-control,#report-minimap .report-map-zoom).is-map-moving:hover,:is(#map,#report-minimap).is-map-moving .maplibregl-ctrl-attrib:hover{opacity:1}
+}
+@media(prefers-reduced-motion:reduce){:is(#map .map-zoom-control,#report-minimap .report-map-zoom,#report-minimap .map-zoom-level),:is(#map,#report-minimap) .maplibregl-ctrl-attrib{transition:none}}
+#report-minimap .er-zoom-control a{width:44px;height:44px;line-height:44px;color:#33485f;background:#fff;font-size:22px}
+#report-minimap .report-map-zoom{overflow:visible}
+#report-minimap .map-zoom-level{left:auto;right:0;transform:translateY(-3px)}
+#report-minimap .map-zoom-level.is-visible{transform:translateY(0)}
+.er-map-tooltip{pointer-events:none;z-index:5}
+.er-map-tooltip .maplibregl-popup-content{background:transparent;padding:0;box-shadow:none;color:#26313b}
+.er-map-tooltip .maplibregl-popup-tip{display:none}
+.infra-marker-wrapper{z-index:2}.er-marker-wrapper{z-index:3}.search-location-pin,.report-pin-marker{z-index:4}
+.maplibregl-marker:focus-visible{outline:3px solid #0969da;outline-offset:4px;border-radius:50%}
+.infra-map-popup{z-index:6}
+.infra-map-popup .maplibregl-popup-close-button{width:36px;height:36px;font-size:24px}
+.maplibregl-ctrl-attrib{max-width:100%;font-size:10px}
+/* Report summary styles otherwise expose the attribution toggle. */
+#report-section #report-minimap .maplibregl-ctrl-attrib-button{display:none}
+@media(max-width:767px){#map .maplibregl-ctrl-attrib{max-width:calc(100vw - 12px)}}
+
+@media(max-width:767px){
+ #map .map-zoom-control{display:none}
+ #map .maplibregl-ctrl-bottom-left{bottom:250px}
+ #map .maplibregl-ctrl-bottom-right{top:var(--map-header-clearance,144px);bottom:auto;right:4px}
+ #view-map:has(.explore-hud[data-snap='half']) #map .maplibregl-ctrl-bottom-left{bottom:calc(52% + 35px)}
+}
+
+@media(max-width:767px) and (max-height:500px){
+ .explore-hud:not([data-snap='half']):not([data-snap='full']){--sheet-height:120px}
+ #map .maplibregl-ctrl-bottom-left{bottom:132px}
+ #view-map:has(.infra-map-popup) .explore-hud{visibility:hidden}
+ .infra-map-popup .maplibregl-popup-content{max-height:calc(100dvh - 160px);overflow:auto}
+}
+
+.infra-map-popup,.infra-map-popup .maplibregl-popup-content,.infra-map-popup .maplibregl-popup-tip{box-shadow:none!important;filter:none!important}
+.precaution-subheading{margin:18px 0 10px;font-size:14px;color:var(--text-primary)}
+.emergency-section .plan-header{margin-bottom:12px}

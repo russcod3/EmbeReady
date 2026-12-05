@@ -18,6 +18,15 @@
     "sort_order": 3
   },
   {
+    "jurisdiction": "Citywide",
+    "agency_type": "Municipality",
+    "facility_name": "Batangas City Hall",
+    "phone_display": "(043) 723 1511",
+    "phone_dialable": "+63437231511",
+    "is_placeholder": false,
+    "sort_order": 4
+  },
+  {
     "jurisdiction": "Brgy. 1 (Poblacion)",
     "agency_type": "Barangay",
     "facility_name": "Barangay Hall / Tanod — Brgy. 1 (Poblacion)",

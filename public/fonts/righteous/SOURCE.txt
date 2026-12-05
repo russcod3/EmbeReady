@@ -1,0 +1,5 @@
+Righteous Regular, unmodified Google Fonts web distribution (v18).
+https://github.com/google/fonts/tree/main/ofl/righteous
+https://fonts.gstatic.com/s/righteous/v18/1cXxaUPXBpj2rGoU7C9mjw.ttf
+Downloaded 2026-12-02 to restore the previously selected wordmark.
+License: SIL Open Font License 1.1, included in OFL.txt.

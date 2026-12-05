@@ -1,5 +1,20 @@
 # EmbeReady security implementation
 
+## Update: admin-only assessments (4 December 2026)
+
+This section supersedes the public AI retry and automatic assessment behavior described in the historical November implementation below. New assessments use local Qwen through Ollama.
+
+- Public report submission saves without queueing a model request. Ownership cookies still protect report actions, but do not authorize assessments.
+- `POST /api/assessments/:id/try` and public `/start` requests with `retry: true` return HTTP 403. Saved-result loading and status remain available without model calls.
+- Authenticated admins use `POST /api/admin/assessments/:id/try`, or `/api/admin/assessments/batch` with 1–24 distinct numeric hazard IDs. Same-origin and JSON protections apply. Admin identity and accepted IDs are logged server-side.
+- First attempts and retries require a saved `validated` human review of the latest genuine submission. Pending, needs-verification, training and dismissed reports cannot start model work, including through forced enqueue, supervisor retries or the local reassessment command. Verification alone never queues an assessment.
+- Verification is rechecked before a queued attempt, before each provider request (including repairs), and before publishing a new result. Withdrawal while queued consumes no model attempt; an already-running request cannot be undone, but its result is not published after withdrawal.
+- First attempts and retries obey report eligibility, cooldowns, attempt limits, the durable daily request budget and bounded single-worker queue. Saved completed results cannot be replaced by these actions. Rejected requests do not consume model attempts.
+- The admin UI exposes assessment actions only for verified reports, explains verification requirements on pending reports, supports selection and batch assessment, disables repeated requests, and polls an open assessment panel without replacing verification notes. AI assessments never change moderation decisions. Existing supervisor-only bulk retries retain their role check.
+- The service rejects model queueing without explicit trusted admin/operator authority. The local `npm run reassess` command remains an explicit server-operator action; web requests cannot invoke it.
+- These changes do not modify existing report data or migrate the database schema.
+
+
 Implemented on 30 November 2026. These changes protect photo uploads, report-action updates, and Gemini assessments while retaining anonymous reporting, the existing screens, and the report animation sequence. Emergency contacts and live-fire pin submission remain available without Gemini.
 
 ## Implemented protections

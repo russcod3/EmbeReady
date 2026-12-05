@@ -1,16 +1,4 @@
-/**
- * public/css/components.css
- * ─────────────────────────────────────────────────────────────────────────────
- * EmbeReady — UI Component Styles
- * Covers: filter chips, sign badges, risk bars, map markers,
- *         drawer sections, report form, emergency contact cards.
- * ─────────────────────────────────────────────────────────────────────────────
- */
-
-/* ─────────────────────────────────────────────────────────────────────────────
-   SIGN BADGES — risk level, status, demo tag, live tag
-   Field-guide / emergency signage aesthetic: bold, outlined, angular.
-───────────────────────────────────────────────────────────────────────────── */
+/* Badges */
 
 .badge {
     display: inline-flex;
@@ -28,7 +16,6 @@
     flex-shrink: 0;
 }
 
-/* Risk level badges */
 .badge-low {
     color: var(--risk-low-ink);
     background: var(--risk-low-bg);
@@ -45,7 +32,6 @@
     border-color: var(--risk-heavy);
 }
 
-/* Status badges */
 .badge-active {
     color: #fff;
     background: var(--risk-heavy);
@@ -68,7 +54,6 @@
     border-color: var(--color-charcoal-300);
 }
 
-/* Demo data badge */
 .badge-verified {
     background: #daf4e7;
     color: #075941;
@@ -83,7 +68,6 @@
     font-size: 10px;
 }
 
-/* Live badge (in drawer header) */
 .badge-live {
     color: #fff;
     background: var(--risk-heavy);
@@ -96,9 +80,7 @@
     animation: pulse-dot 1.2s infinite;
 }
 
-/* ─────────────────────────────────────────────────────────────────────────────
-   FILTER CHIPS (map filter bar)
-───────────────────────────────────────────────────────────────────────────── */
+/* Filter controls */
 
 .filter-divider {
     width: 1px;
@@ -138,7 +120,6 @@
     background: rgba(5,150,105,0.12);
 }
 
-/* Live chip (special) */
 .filter-chip-live {
     border-color: var(--risk-heavy);
     color: var(--risk-heavy);
@@ -150,7 +131,6 @@
     color: var(--risk-heavy-light);
 }
 
-/* Filter dropdown selects */
 .filter-select {
     height: 28px;
     padding: 0 var(--space-2);
@@ -177,7 +157,6 @@
     color: var(--text-primary);
 }
 
-/* Reset button */
 .filter-reset {
     font-family: var(--font-mono);
     font-size: 10px;
@@ -195,9 +174,7 @@
 }
 .filter-reset:hover { color: var(--text-primary); }
 
-/* ─────────────────────────────────────────────────────────────────────────────
-   MAP LEGEND (bottom-left on map)
-───────────────────────────────────────────────────────────────────────────── */
+/* Map legend */
 
 .map-legend {
     position: absolute;
@@ -258,11 +235,8 @@
     animation: legend-pulse 1.5s infinite;
 }
 
-/* ─────────────────────────────────────────────────────────────────────────────
-   DRAWER COMPONENTS
-───────────────────────────────────────────────────────────────────────────── */
+/* Detail drawer */
 
-/* Drawer header */
 .drawer-header {
     padding: var(--space-4) var(--space-5);
     border-bottom: 1px solid var(--border-light);
@@ -294,7 +268,6 @@
     letter-spacing: 0.08em;
 }
 
-/* Drawer section blocks */
 .drawer-section {
     padding: var(--space-4) var(--space-5);
     border-bottom: 1px solid var(--border-light);
@@ -336,7 +309,6 @@
     color: var(--text-on-light);
 }
 
-/* Live fire timer */
 .live-timer {
     font-family: var(--font-mono);
     font-size: var(--text-sm);
@@ -348,7 +320,6 @@
     gap: var(--space-2);
 }
 
-/* Photo slot */
 .hazard-photo-credit {
     margin: 0;
     padding: 12px 16px;
@@ -407,9 +378,7 @@
     line-height: 1.6;
 }
 
-/* ─────────────────────────────────────────────────────────────────────────────
-   RISK ASSESSMENT PANEL
-───────────────────────────────────────────────────────────────────────────── */
+/* Risk assessment */
 
 .risk-score-display {
     display: flex;
@@ -456,7 +425,6 @@
     color: var(--color-charcoal-300);
 }
 
-/* Factor bars */
 .factor-list {
     display: flex;
     flex-direction: column;
@@ -514,7 +482,6 @@
     transition: width var(--dur-slow) var(--ease-out);
 }
 
-/* Color the fill by % */
 .factor-bar-fill[data-pct-low]  { background: var(--risk-low); }
 .factor-bar-fill[data-pct-mod]  { background: var(--risk-mod); }
 .factor-bar-fill[data-pct-high] { background: var(--risk-heavy); }
@@ -528,7 +495,6 @@
 .factor-item.is-expanded .factor-reason { display: block; }
 .factor-item.is-expanded { background: var(--color-bone-300); }
 
-/* Reasoning summary */
 .risk-reasoning {
     padding: var(--space-4) var(--space-5);
     background: var(--color-bone-300);
@@ -539,9 +505,7 @@
     font-style: italic;
 }
 
-/* ─────────────────────────────────────────────────────────────────────────────
-   PREPAREDNESS PLAN TABS
-───────────────────────────────────────────────────────────────────────────── */
+/* Preparedness plans */
 
 .drawer-section.plan-section { padding: 0; }
 
@@ -636,24 +600,22 @@
 .plan-step-num {
     font-family: var(--font-mono);
     font-size: 10px;
-    color: var(--text-muted);
+    font-weight: 700;
+    color: var(--text-on-light);
     flex-shrink: 0;
     margin-top: 2px;
     min-width: 20px;
 }
 
-/* During steps — elevated danger */
 .plan-content[data-tab="during"] .plan-step {
     border-left-color: var(--risk-heavy);
 }
 
-/* Prohibited actions */
 .plan-content[data-tab="prohibited"] .plan-step {
     border-left-color: var(--risk-heavy);
     background: var(--risk-heavy-bg);
 }
 
-/* Local context note */
 .plan-local-note {
     margin-top: var(--space-4);
     padding: var(--space-3) var(--space-4);
@@ -668,9 +630,7 @@
 .plan-note { padding: 0 var(--space-5) var(--space-4); }
 .plan-note .plan-local-note { margin-top: 0; }
 
-/* ─────────────────────────────────────────────────────────────────────────────
-   FIRE HISTORY LIST
-───────────────────────────────────────────────────────────────────────────── */
+/* Fire history */
 
 .history-list {
     display: flex;
@@ -709,9 +669,7 @@
     line-height: var(--leading-normal);
 }
 
-/* ─────────────────────────────────────────────────────────────────────────────
-   EMERGENCY CONTACTS CARD
-───────────────────────────────────────────────────────────────────────────── */
+/* Emergency contacts */
 
 .contacts-grid {
     display: flex;
@@ -788,7 +746,6 @@
     opacity: 0.6;
 }
 
-/* 911 special */
 .contact-item-911 {
     background: var(--color-charcoal-800);
     border-color: var(--risk-heavy);
@@ -805,9 +762,7 @@
     background: rgba(220,38,38,0.2);
 }
 
-/* ─────────────────────────────────────────────────────────────────────────────
-   REPORT FORM
-───────────────────────────────────────────────────────────────────────────── */
+/* Report form */
 
 .report-heading {
     font-family: var(--font-display);
@@ -819,7 +774,6 @@
     margin-bottom: var(--space-2);
 }
 
-/* Hazard stripe accent under heading */
 .report-heading-stripe {
     height: 4px;
     width: 80px;
@@ -899,7 +853,6 @@
     min-height: 100px;
 }
 
-/* Report mini-map */
 .report-minimap {
     width: 100%;
     height: 220px;
@@ -908,7 +861,6 @@
     overflow: hidden;
 }
 
-/* Photo upload */
 .photo-upload-area {
     border: 2px dashed var(--border-default);
     border-radius: var(--radius-sm);
@@ -944,7 +896,6 @@
     color: var(--text-muted);
 }
 
-/* Honeypot — hidden from humans */
 .hp-field {
     position: absolute;
     left: -9999px;
@@ -955,7 +906,6 @@
     pointer-events: none;
 }
 
-/* Form error list */
 .form-errors {
     background: var(--risk-heavy-bg);
     border: 1.5px solid var(--risk-heavy);
@@ -988,7 +938,6 @@
     margin-bottom: 2px;
 }
 
-/* Submit button */
 .submit-btn {
     height: 52px;
     width: 100%;
@@ -1001,22 +950,21 @@
     background: var(--color-green-500);
     border: 2px solid transparent;
     border-radius: var(--radius-sm);
-    transition: all var(--dur-fast);
+    /* Hover transitions leave transform to the entrance animation. */
+    transition: background-color var(--dur-fast), color var(--dur-fast),
+                box-shadow var(--dur-fast), opacity var(--dur-fast);
     position: relative;
     overflow: hidden;
 }
 .submit-btn:hover:not(:disabled) {
     background: var(--color-green-400);
-    transform: translateY(-1px);
 }
 .submit-btn:disabled {
     opacity: 0.5;
     cursor: not-allowed;
 }
 
-/* ─────────────────────────────────────────────────────────────────────────────
-   MODAL CONFIRM CONTENT
-───────────────────────────────────────────────────────────────────────────── */
+/* Submission confirmation */
 
 .modal-title {
     font-family: var(--font-display);
@@ -1093,18 +1041,9 @@
     margin-top: var(--space-2);
 }
 
-/* ─────────────────────────────────────────────────────────────────────────────
-   LEAFLET CUSTOM MARKER STYLES
-   (These augment/override Leaflet defaults via the .leaflet-* namespace)
-───────────────────────────────────────────────────────────────────────────── */
+/* Map markers and tooltips */
 
-/* Remove default Leaflet outline */
-.leaflet-container {
-    font-family: var(--font-body) !important;
-    background: var(--color-charcoal-600);
-}
 
-/* Custom circular marker */
 .er-marker {
     width: 28px !important;
     height: 28px !important;
@@ -1128,7 +1067,6 @@
 .er-marker-moderate { background: var(--risk-mod); }
 .er-marker-heavy    { background: var(--risk-heavy); }
 
-/* Active fire — pulsing ring */
 .er-marker-active {
     background: var(--risk-heavy);
     border-color: #fff;
@@ -1149,9 +1087,7 @@
     opacity: 0.5;
 }
 
-/* Tooltip popup (Leaflet) */
-/* .er-tooltip-wrap is added to the outer .leaflet-tooltip via className option in bindTooltip */
-.leaflet-tooltip.er-tooltip-wrap,
+.er-map-tooltip .maplibregl-popup-content,
 .er-tooltip-wrap {
     background: transparent !important;
     border: none !important;
@@ -1162,7 +1098,7 @@
     white-space: normal !important;
     word-break: break-word !important;
 }
-.leaflet-tooltip.er-tooltip-wrap::before,
+.er-map-tooltip .maplibregl-popup-tip,
 .er-tooltip-wrap::before,
 .er-tooltip::before {
     display: none !important;
@@ -1193,14 +1129,11 @@
     color: var(--color-charcoal-200);
 }
 
-/* Custom Leaflet popup (minimal, mostly we use the drawer) */
-.leaflet-popup-content-wrapper {
+.maplibregl-popup-content {
     display: none;
 }
 
-/* =============================================================================
-   INFRASTRUCTURE TOGGLE BUTTONS (map header nav)
-============================================================================= */
+/* Infrastructure toggles */
 
 .infra-toggles {
     display: flex;
@@ -1244,7 +1177,6 @@
 }
 .infra-toggle-btn:hover svg { opacity: 0.9; }
 
-/* Hydrant active */
 #toggle-hydrants-btn.infra-toggle-active {
     color: #60a5fa;
     border-color: rgba(59,130,246,0.5);
@@ -1252,7 +1184,6 @@
 }
 #toggle-hydrants-btn.infra-toggle-active svg { opacity: 1; }
 
-/* Hospital active */
 #toggle-hospitals-btn.infra-toggle-active {
     color: #34d399;
     border-color: rgba(52,211,153,0.5);
@@ -1260,7 +1191,6 @@
 }
 #toggle-hospitals-btn.infra-toggle-active svg { opacity: 1; }
 
-/* Fire Station active */
 #toggle-firestations-btn.infra-toggle-active {
     color: #fb923c;
     border-color: rgba(251,146,60,0.5);
@@ -1268,9 +1198,7 @@
 }
 #toggle-firestations-btn.infra-toggle-active svg { opacity: 1; }
 
-/* =============================================================================
-   INFRASTRUCTURE MAP MARKER WRAPPERS
-============================================================================= */
+/* Infrastructure markers */
 
 .infra-marker-wrapper {
     background: none !important;
@@ -1291,28 +1219,25 @@
     filter: drop-shadow(0 6px 12px rgba(0,0,0,0.6));
 }
 
-/* =============================================================================
-   INFRASTRUCTURE LEAFLET POPUP CARDS
-   Override Leaflet's default popup only for infra markers (others use drawer)
-============================================================================= */
+/* Infrastructure popups */
 
-.infra-leaflet-popup .leaflet-popup-content-wrapper {
+.infra-map-popup .maplibregl-popup-content {
     display: block !important;
     background: #1e2433;
     border: 1px solid rgba(99,102,241,0.25);
     border-radius: 10px;
-    box-shadow: 0 8px 32px rgba(0,0,0,0.55), 0 2px 8px rgba(0,0,0,0.3);
+    box-shadow: none;
     padding: 0;
     overflow: hidden;
     min-width: 240px;
 }
-.infra-leaflet-popup .leaflet-popup-content {
+.infra-map-popup .maplibregl-popup-content {
     margin: 0;
     width: auto !important;
 }
-.infra-leaflet-popup .leaflet-popup-tip-container { display: block; }
-.infra-leaflet-popup .leaflet-popup-tip { background: #1e2433; }
-.infra-leaflet-popup .leaflet-popup-close-button {
+.infra-map-popup .maplibregl-popup-tip { display: block; }
+.infra-map-popup .maplibregl-popup-tip { background: #1e2433; }
+.infra-map-popup .maplibregl-popup-close-button {
     color: #6b7280 !important;
     font-size: 18px !important;
     top: 8px !important;
@@ -1320,9 +1245,8 @@
     transition: color 0.15s;
     background: none !important;
 }
-.infra-leaflet-popup .leaflet-popup-close-button:hover { color: #e5e7eb !important; }
+.infra-map-popup .maplibregl-popup-close-button:hover { color: #e5e7eb !important; }
 
-/* Popup inner layout */
 .infra-popup {
     font-family: var(--font-body, 'Inter', sans-serif);
     color: #e5e7eb;
@@ -1370,7 +1294,6 @@
 }
 .infra-popup-value { font-size: 12px; color: #d1d5db; line-height: 1.4; }
 
-/* Popup header accent tints */
 .infra-popup-hydrant    .infra-popup-header { background: rgba(37,99,235,0.12); }
 .infra-popup-hospital   .infra-popup-header { background: rgba(16,185,129,0.10); }
 .infra-popup-firestation .infra-popup-header { background: rgba(234,88,12,0.12); }

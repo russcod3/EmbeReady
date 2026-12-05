@@ -17,5 +17,6 @@ module.exports = {
     queueSize: positiveInteger('AI_MAX_QUEUE', 50, 1000),
     dailyRequests: positiveInteger('AI_DAILY_REQUEST_LIMIT', 200, 100000),
     retryCooldown: positiveInteger('AI_RETRY_COOLDOWN_SECONDS', 300, 86400),
-    attemptsPerReport: positiveInteger('AI_MAX_ATTEMPTS_PER_REPORT', 3, 100)
+    attemptsPerReport: positiveInteger('AI_MAX_ATTEMPTS_PER_REPORT', 3, 100),
+    extraAttemptReportRef: process.env.AI_EXTRA_ATTEMPT_REPORT_REF?.trim() || null
 };

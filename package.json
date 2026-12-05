@@ -4,9 +4,10 @@
   "description": "EmbeReady — Community fire hazard and risk map for Batangas City, Philippines.",
   "main": "server/index.js",
   "scripts": {
-    "test": "node --test server/ai/assessment.test.js server/report-validation.test.js server/fire-stations.test.js server/reporting.integration.test.js server/admin-dashboard.test.js server/security.integration.test.js test/security-interface.test.js test/hazard-filters.test.js test/assessment-interface.test.js test/photo-viewer.test.js test/report-flow.test.js",
+    "test": "node --test server/ai/assessment.test.js server/report-validation.test.js server/fire-stations.test.js server/contact-directory.test.js server/reporting.integration.test.js server/admin-dashboard.test.js server/security.integration.test.js server/api-traffic.test.js test/security-interface.test.js test/hazard-filters.test.js test/assessment-interface.test.js test/photo-viewer.test.js test/report-flow.test.js test/admin-interface.test.js test/basemap.test.js server/precautions.test.js test/map-locations.test.js test/drawer-sections.test.js test/responsible-entry.test.js",
+    "test:api": "node --test server/api-traffic.test.js",
     "test:security": "node --test server/security.integration.test.js test/security-interface.test.js",
-    "test:ui": "node --test test/hazard-filters.test.js test/assessment-interface.test.js test/report-flow.test.js",
+    "test:ui": "node --test test/hazard-filters.test.js test/assessment-interface.test.js test/report-flow.test.js test/admin-interface.test.js test/basemap.test.js",
     "start": "node server/index.js",
     "dev": "nodemon server/index.js",
     "seed": "node server/seed.js",

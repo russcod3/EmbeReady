@@ -1,5 +1,4 @@
 'use strict';
-// Import manually edited contacts without reseeding or deleting reports.
 const fs = require('fs');
 const path = require('path');
 const db = require('./db');
@@ -16,7 +15,6 @@ db.runTransaction(() => {
         if (existing) update.run(...values, existing.id);
         else insert.run(c.jurisdiction, c.facility_name, ...values);
         // Older catalogues used shortened names for numbered barangay halls.
-        // Remove only those duplicate placeholders, preserving other contacts.
         if (c.agency_type === 'Barangay' && /^Brgy\. \d+ \(Poblacion\)$/.test(c.jurisdiction)) {
             const current = find.get(c.jurisdiction, c.facility_name);
             removeLegacyPlaceholder.run(c.jurisdiction, `Barangay Hall / Tanod — ${c.jurisdiction.replace(' (Poblacion)', '')}`, current.id);

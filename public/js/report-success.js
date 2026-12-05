@@ -1,5 +1,4 @@
 const checkMarkup = "<svg preserveAspectRatio=\"none\" overflow=\"visible\" style=\"display: block;\" width=\"47.52\" height=\"36.96\" viewBox=\"0 0 47.52 36.96\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\">\n<path pathLength=\"1\" data-motion-node=\"1:1760\" id=\"Check\" d=\"M4.08 19.44L17.52 32.88L43.44 4.08004\" stroke-width=\"8.16\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke=\"white\"/>\n</svg>\n";
-// Figma success keyframes play once. A single canvas draws the requested embers.
 export function playReportSuccess(dialog, data) {
     dialog.querySelector('.report-success-hero')?.remove();
     if (data.pending || !data.ref_number || !dialog.open) return;
@@ -7,7 +6,7 @@ export function playReportSuccess(dialog, data) {
     const hero=document.createElement('div');
     hero.className='report-success-hero';
     hero.setAttribute('aria-hidden','true');
-    hero.innerHTML='<img class="success-ring" data-motion-node="1:1743" src="./images/motion/imgFlashRing1.svg" alt=""><img class="success-ring" data-motion-node="1:1744" src="./images/motion/imgFlashRing2.svg" alt=""><div class="success-check" data-motion-node="1:1759">'+checkMarkup+'</div><canvas></canvas>';
+    hero.innerHTML='<img class="success-ring" data-motion-node="1:1743" src="./images/motion/imgFlashRing1.svg" alt=""><img class="success-ring" data-motion-node="1:1744" src="./images/motion/imgFlashRing2.svg" alt=""><svg class="success-ember-face" viewBox="40 24 468 480" aria-hidden="true"><image href="./images/ember-texture-atlas.png" width="1536" height="1024"/></svg><div class="success-check" data-motion-node="1:1759">'+checkMarkup+'</div><canvas></canvas>';
     dialog.querySelector('.modal-header').before(hero);
     if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
     const canvas=hero.querySelector('canvas'),ctx=canvas.getContext('2d');

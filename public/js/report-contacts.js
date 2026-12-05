@@ -1,4 +1,4 @@
-// Use saved demo numbers for mock contacts; prefer supplied operational hotlines.
+// Operational hotlines take precedence over saved demo contact numbers.
 export function responderContacts(contacts = [], barangayName = 'the pinned area') {
     const targets = [
         {type:'bfp',name:'BFP · Batangas City'},

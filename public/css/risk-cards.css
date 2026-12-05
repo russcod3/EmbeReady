@@ -1,27 +1,22 @@
-/* Riff 28: gradient cards, original ring assets and an interaction-driven shuffle. */
 :root{--interface-ease:cubic-bezier(.16,1,.3,1);--interface-spring:cubic-bezier(.34,1.56,.64,1);}
 #hazard-drawer{width:420px;transition:transform .5s var(--interface-ease),opacity .35s ease,visibility .5s;}
 #hazard-drawer .drawer-inner{padding:22px 20px 30px;scrollbar-gutter:stable;overscroll-behavior:contain;}
 #hazard-drawer .drawer-close{position:sticky;top:0;z-index:12;padding:10px 16px 0;background:linear-gradient(#fff 70%,#fff0);height:44px;}
 #hazard-drawer .drawer-inner{height:calc(100% - 44px);}
-#hazard-drawer .drawer-close-btn{font-size:0;display:grid;place-items:center;margin-left:auto;}
+#hazard-drawer .drawer-close-btn{font-size:0;display:grid;place-items:center;margin-left:auto;transform:translate(4px,-6px);}
 #hazard-drawer .drawer-close-btn::before{content:'×';font:24px/1 sans-serif;}
 #hazard-drawer .drawer-header{background:transparent;padding:0 0 10px;border:0;}
 #hazard-drawer .drawer-title{font-size:23px;letter-spacing:-.5px;}
 .drawer-ref{font-size:10px;color:var(--text-muted);}
 .risk-panel{padding:20px 0 8px;border:0;}
-.risk-overview{display:flex;gap:16px;align-items:center;padding:18px;border:1px solid #e9edf4;background:#f6f8fc;border-radius:20px;}
-.risk-overall-value{font-size:54px;line-height:1;font-weight:500;letter-spacing:-3px;color:#25344a;white-space:nowrap;}
-.risk-overall-value.is-range{font-size:36px;letter-spacing:-1.8px;}
-.risk-overall-value small{font-size:12px;letter-spacing:0;color:var(--text-muted);margin-left:3px;}
-.risk-overview-meta{display:grid;gap:6px;font-size:11px;color:var(--text-muted);}
-.risk-overview-meta strong{font-size:13px;color:#30435d;}
-.risk-overview-meta .badge{width:fit-content;}
+.risk-overview{display:grid;gap:6px;padding:18px;border:1px solid #e9edf4;background:#f6f8fc;border-radius:20px;font-size:12px;color:var(--text-muted);}
+.risk-overview strong{font-size:16px;color:#30435d;}
+.risk-overview .risk-factor-total{font-size:13px;color:var(--text-on-light);}
 .risk-summary{font-size:13px;line-height:1.75;color:#5f6d80;padding:16px 3px 0;margin:0;}
 .risk-missing{font-size:11px;line-height:1.7;color:var(--text-muted);background:#f5f7fb;padding:12px;border-radius:12px;margin-top:12px;}
 .risk-disclaimer{font-size:10px;line-height:1.6;color:var(--text-muted);margin:10px 2px 0;}
 .factor-carousel{max-width:320px;margin:20px auto 0;outline-offset:3px;border-radius:22px;}
-.factor-deck-heading{display:flex;justify-content:space-between;margin:0 9px 12px;font-size:12px;font-weight:600;color:#526176;}
+.factor-deck-heading{display:flex;justify-content:flex-end;margin:0 9px 12px;font-size:12px;font-weight:600;color:#526176;}
 .factor-count{font-size:11px;font-variant-numeric:tabular-nums;color:var(--text-muted);}
 .factor-stage{position:relative;padding:32px 18px 12px;overflow:hidden;isolation:isolate;border-radius:25px;background:#101018;}
 .factor-glow{position:absolute;pointer-events:none;max-width:none;transform:scale(.48);transform-origin:0 0;z-index:-1;}
@@ -73,14 +68,20 @@
 .assessment-progress[data-state='completed'] .assessment-progress-dot{background:#19a379;}
 #assessment-retry{padding:4px 7px;background:#edf2fa;color:#3f6a9f;border-radius:6px;font-size:10px;}
 .assessment-empty{padding:18px;border:1px solid #e6ebf3;border-radius:18px;background:#f6f8fc;}
-.assessment-empty strong{display:block;font-size:14px;color:#405675;margin-bottom:8px;}
-.assessment-empty p{font-size:12px;line-height:1.7;color:#7a8799;margin:0;}
+.assessment-empty strong{display:block;font-size:14px;color:var(--text-primary);margin-bottom:8px;}
+.assessment-empty p{font-size:12px;line-height:1.7;color:var(--text-secondary);margin:0;}
+.assessment-action{margin-top:14px;}
+.assessment-try-button{min-height:44px;padding:10px 16px;border:1px solid #0969da;border-radius:10px;background:#0969da;color:#fff;font-size:13px;font-weight:600;transition:background-color .16s,border-color .16s;}
+.assessment-try-button:hover:not(:disabled){background:#0758b8;border-color:#0758b8;}
+.assessment-try-button:disabled{opacity:.6;cursor:default;}
+.assessment-try-button:focus-visible{outline:3px solid #83b7f5;outline-offset:3px;}
+.assessment-empty .assessment-action-status{margin-top:8px;color:var(--text-secondary);}
+.assessment-action-status:empty{display:none;}
 .report-choice-icon{width:23px;height:23px;flex:0 0 23px;display:grid;place-items:center;}
 #report-risk-options button>span:nth-child(2){flex:1;}
 .report-observations{padding:10px 0;}
 .report-observations>summary{font-size:12px;color:#597393;cursor:pointer;list-style:none;margin-bottom:12px;}
 .report-observations>summary span{font-size:10px;color:#9aa4b2;margin-left:5px;}
-/* Shared cadence for the existing riff-based surfaces. */
 .liquid-menu-grid{transition:grid-template-rows .48s var(--interface-ease),visibility .48s;}
 .liquid-trigger img,.report-step summary img{transition:transform .48s var(--interface-ease);}
 .liquid-select{transition:border-color .25s ease,background .25s ease,box-shadow .4s var(--interface-ease);}
@@ -97,5 +98,7 @@
 @keyframes interface-exit{to{opacity:0;transform:translateY(8px) scale(.99);}}
 @keyframes interface-reveal{from{opacity:0;transform:translateY(5px);}to{opacity:1;transform:none;}}
 @media(min-width:768px) and (max-width:1100px){#hazard-drawer{width:380px;}}
+/* The tablet close-button touch target extends beyond the card. */
+@media(min-width:768px) and (max-width:1023px){#hazard-drawer .drawer-close{height:52px;}#hazard-drawer .drawer-inner{height:calc(100% - 52px);}}
 @media(max-width:767px){#hazard-drawer{width:100%;}#hazard-drawer .drawer-inner{padding:16px 20px 24px;height:calc(100% - 72px);}#hazard-drawer .drawer-close{height:44px;padding-top:2px;}.factor-carousel{max-width:320px;margin-left:auto;margin-right:auto;}.factor-big-score{font-size:86px;}.factor-card-bottom h3{font-size:32px;}.factor-stage{padding-top:34px;}}
 @media(prefers-reduced-motion:reduce){#hazard-drawer,.explore-hud,.liquid-menu-grid,.liquid-trigger img,.report-step summary img,.factor-dots button::before,.factor-prev,.factor-next,.filter-chip,.infra-toggle-btn{transition:none!important;}#hazard-drawer *,#report-section *,#report-modal *,.assessment-progress-dot{animation:none!important;}}

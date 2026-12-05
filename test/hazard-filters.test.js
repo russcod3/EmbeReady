@@ -15,22 +15,23 @@ const hazards = [
 function controls(storage = new Map()) {
     const chips = ['all', ...levels].map(level => element({ filter:level }));
     const removes=levels.map(level=>element({removeLevel:level}));
-    const nodes = Object.fromEntries(['filter-barangay-select','filter-category-select','filter-reset-btn','filter-hint','filter-hint-dismiss','filter-tip','filter-tip-dismiss','hazard-empty-state','map-empty-state','live-fire-counter','live-counter-text'].map(id => [id,element()]));
+    const nodes = Object.fromEntries(['filter-barangay-select','filter-category-select','filter-reset-btn','filter-hint','filter-hint-dismiss','hazard-empty-state','map-empty-state','live-fire-counter','live-counter-text'].map(id => [id,element()]));
     const rendered = [];
+    let viewResets = 0;
     let fetchSnapshot = async () => hazards;
     const { context } = loadFrontend('public/js/app.js', [], {
         ...rules, S: { map: { hideAll:'Hide all', showAll:'Show all', liveCount:n=>`${n} Live` }, errors:{loadFailed:'Failed'} },
         document: { addEventListener() {}, querySelector(){return null;}, querySelectorAll:selector => selector === '.filter-bar .filter-chip' ? chips : selector === '[data-remove-level]' ? removes : [], getElementById:id => nodes[id] },
         localStorage: {getItem:key=>storage.get(key),setItem:(key,value)=>storage.set(key,value)},
         window:{dispatchEvent(){}},Event:class {},
-        renderHazards:visible => rendered.push([...visible]), closeDrawer() {},
+        renderHazards:visible => rendered.push([...visible]), closeDrawer() {}, resetView() { viewResets++; },
         fetchHazards:() => fetchSnapshot(),
         fetch:() => { throw new Error('Network requests are forbidden in frontend tests'); }
     });
     const app = vm.runInContext(`({ setupFilters, loadHazards, install(hazards) { _allHazards=hazards; _hazardsLoaded=true; }, active() { return [..._activeLevels]; } })`, context);
     app.install(hazards);
     app.setupFilters();
-    return { chips, removes, nodes, app, storage, visible:()=>rendered.at(-1).map(h=>h.id), fetchFrom:fn=>{fetchSnapshot=fn;} };
+    return { chips, removes, nodes, app, storage, viewResets:()=>viewResets, visible:()=>rendered.at(-1).map(h=>h.id), fetchFrom:fn=>{fetchSnapshot=fn;} };
 }
 
 function expectView(ui, active, ids) {
@@ -78,6 +79,7 @@ test('barangay and category selections combine with the Set; Clear filters reset
     ui.nodes['filter-category-select'].change('blocked_exit');
     expectView(ui,['live','high','low'],[]);
     ui.nodes['filter-reset-btn'].click();
+    assert.equal(ui.viewResets(),1,'Clear filters restores the city camera as well as removing the search pin');
     expectView(ui,levels,[1,2,3,4]);
     assert.equal(ui.nodes['filter-barangay-select'].value,'');
     assert.equal(ui.nodes['filter-category-select'].value,'');
@@ -102,10 +104,15 @@ test('late older responses cannot replace a newer snapshot', async () => {
     expectView(ui,levels,[4]);
 });
 
-test('the first-time tip can be dismissed and stays dismissed on a later visit', () => {
-    const ui=controls();assert.equal(ui.nodes['filter-tip'].hidden,false);
-    ui.nodes['filter-tip-dismiss'].click();assert.equal(ui.nodes['filter-tip'].hidden,true);
-    const returning=controls(ui.storage);assert.equal(returning.nodes['filter-tip'].hidden,true);
+test('fresh and returning browsers both use only the blue filter hint', () => {
+    const fs=require('node:fs');
+    for(const storage of [new Map(),new Map([['embeready-filter-tip-dismissed','1']])]){
+        const ui=controls(storage);
+        assert.equal(ui.nodes['filter-hint'].hidden,false);
+        assert.equal(ui.nodes['filter-tip'],undefined);
+    }
+    assert.doesNotMatch(fs.readFileSync('public/index.html','utf8'),/id="filter-tip"/);
+    assert.doesNotMatch(fs.readFileSync('public/js/experience.js','utf8'),/filters:first-visit/);
 });
 
 test('stored heavy and reporter-selected levels use the correct switch without assigning unknown scores', () => {
@@ -134,5 +141,4 @@ test('Got it dismisses the filter explanation until the next refresh',()=>{
     ui.nodes['filter-hint-dismiss'].click();
     assert.equal(ui.nodes['filter-hint'].hidden,true);
     assert.equal(controls(ui.storage).nodes['filter-hint'].hidden,false);
-    assert.equal(ui.nodes['filter-tip'].hidden,false);
 });

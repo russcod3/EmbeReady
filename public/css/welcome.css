@@ -1,4 +1,3 @@
-/* Original QwenCloud right-card artwork, with separate label-free motion. */
 #view-landing.welcome-page {
     --welcome-ink: #24234c;
     --welcome-muted: #615e80;
@@ -40,7 +39,6 @@
 .welcome-map-button { display: inline-flex; align-items: center; justify-content: space-between; gap: 30px; max-width: 100%; min-height: 56px; padding: 15px 20px; border: 1px solid #ffffff24; border-radius: 14px; background: linear-gradient(120deg, #5b41dc, #3926b8); color: #fff; box-shadow: 0 7px 19px #5034c424, inset 0 1px 0 #ffffff21; font-size: 13px; font-weight: 600; line-height: 1.5; text-align: left; transition: transform .2s, box-shadow .2s; }
 .welcome-map-button:hover { transform: translateY(-2px); box-shadow: 0 10px 24px #5034c438; }
 .welcome-map-button .welcome-button-arrow { display: grid; place-items: center; flex-shrink: 0; width: 26px; height: 26px; border: 1px solid #ffffff38; border-radius: 50%; font-size: 19px; font-weight: 400; }
-.welcome-button-note { margin: 0 0 0 2px; color:var(--welcome-muted); font-size: 10px; letter-spacing: .5px; }
 .welcome-features { display: flex; flex-wrap: wrap; gap: 10px 17px; margin: 28px 0 22px; color: #5d5278; font-size: 11px; }
 .welcome-features span { display: inline-flex; align-items: center; gap: 6px; }
 .welcome-features span::before { content: '✓'; display: grid; place-items: center; width: 12px; height: 12px; border: 1px solid #aea1d5; border-radius: 50%; color: #7d6aa9; font-size: 8px; }
@@ -79,7 +77,6 @@
 @keyframes welcome-hello { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes welcome-trace-flow { to { stroke-dashoffset: -140; } }
 
-/* Theme changes keep the same artwork and swap its foreground veil. */
 [data-theme='dark'] #view-landing.welcome-page { --welcome-ink: #f5f1ff; --welcome-muted: #c0b8dc; --welcome-accent: #c9b8ff; background: #17122c; }
 [data-theme='dark'] .welcome-page::after { background: linear-gradient(90deg, #17112fed 0%, #1c1433e8 28%, #20163ab0 48%, #1c113f38 76%), linear-gradient(0deg, #17112fc9, #24144822 50%, #1c143988); }
 [data-theme='dark'] #view-landing .welcome-header { background: transparent; }
@@ -90,7 +87,7 @@
 [data-theme='dark'] .welcome-tools .language-switch { background: #29203d88; border-color: #b59ad329; }
 [data-theme='dark'] .welcome-tools .language-switch button { background: transparent; color: #bcaecf; }
 [data-theme='dark'] .welcome-tools .language-switch button[aria-pressed='true'] { background: #8f6cc137; color: #f1e6ff; border-color: transparent; box-shadow: none; }
-[data-theme='dark'] :is(.welcome-location, .welcome-features, .welcome-button-note, .welcome-footer, .welcome-motion-toggle) { color: #b9a9d0; }
+[data-theme='dark'] :is(.welcome-location, .welcome-features, .welcome-footer, .welcome-motion-toggle) { color: #b9a9d0; }
 [data-theme='dark'] .welcome-speech { background: #2e2145ef; color: #e3d5fa; border-color: #c4a4ff36; }
 [data-theme='dark'] .welcome-character-halo { background: radial-gradient(circle at 45% 30%, #cdb4ff1c, transparent 65%); border-color: #dbbcff2b; }
 [data-theme='dark'] .welcome-search, [data-theme='dark'] .welcome-search .quickjump-label { color: #c9b7e7; }
@@ -100,7 +97,61 @@
 [data-theme='dark'] .welcome-footer { border-color: #d3b4ff1f; }
 [data-theme='dark'] .welcome-page.is-active ~ .homepage-faq { background: #2b203fe8; color: #e0cff6; border-color: #b59ad345; }
 
-@media (min-width: 1440px) { .welcome-hero { padding-top: 60px; padding-bottom: 84px; } .welcome-character { width: 300px; height: 360px; } }
+.responsible-entry-dialog { --entry-surface:#fff; --entry-ink:#302744; --entry-muted:#655a77; --entry-info-ink:#51465f; --entry-soft:#f6f3fc; --entry-border:#e4ddef; position:fixed; inset:0; width:min(540px,calc(100% - 32px)); max-height:calc(100dvh - 24px); margin:auto; padding:100px 0 0; overflow:auto; border:0; background:transparent; color:var(--entry-ink); }
+.responsible-entry-dialog::backdrop { background:#21163780; backdrop-filter:blur(7px); }
+.responsible-entry-card { position:relative; isolation:isolate; margin:0; padding:28px; border:1px solid var(--entry-border); border-radius:24px; background:var(--entry-surface); box-shadow:0 18px 55px #23123b26; }
+.responsible-entry-card h2 { margin:0 0 16px; font-size:23px; line-height:1.3; font-weight:650; letter-spacing:-.5px; }
+.responsible-entry-card > p { margin:0 0 18px; color:var(--entry-muted); font-size:14px; line-height:1.7; }
+.responsible-entry-law { padding:14px 16px; border:1px solid var(--entry-border); border-radius:13px; background:color-mix(in srgb,var(--entry-soft) 60%,transparent); color:var(--entry-info-ink); font-size:13px; line-height:1.7; }
+.responsible-entry-law p { margin:0 0 7px; }
+.responsible-entry-law a { color:#6441b3; font-weight:600; text-decoration:underline; text-underline-offset:3px; }
+.responsible-entry-policy { margin-top:12px; }
+.responsible-entry-acknowledgement { display:flex; align-items:flex-start; gap:11px; margin:20px 0; padding:4px 0; cursor:pointer; font-size:13px; line-height:1.6; }
+.responsible-entry-acknowledgement input { flex:0 0 auto; width:18px; height:18px; margin:2px 0 0; accent-color:#6844c0; cursor:pointer; }
+.responsible-entry-actions { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:10px; }
+.responsible-entry-actions button { min-height:44px; padding:11px 16px; border:1px solid var(--entry-border); border-radius:11px; background:var(--entry-soft); color:var(--entry-ink); font-size:13px; font-weight:600; }
+.responsible-entry-actions button[type='submit'] { flex:1; background:#5635c0; border-color:#5635c0; color:#fff; }
+.responsible-entry-actions button[type='submit']:hover:not(:disabled) { background:#4526a6; }
+.responsible-entry-actions button:disabled { opacity:.45; cursor:not-allowed; }
+.responsible-entry-dialog :focus-visible { outline:3px solid #9675e1; outline-offset:3px; }
+.responsible-entry-peek { position:absolute; z-index:-1; bottom:100%; left:calc(50% - 78px); width:156px; height:100px; overflow:hidden; pointer-events:none; }
+#responsible-entry-ember { width:156px; height:187px; filter:drop-shadow(0 5px 9px #4934751a); }
+#responsible-entry-ember :is(.ember-tail,.ember-leg,.ember-arm) { visibility:hidden; }
+.responsible-entry-card::before,.responsible-entry-card::after { content:''; position:absolute; top:-5px; width:24px; height:14px; border-radius:12px 12px 9px 9px; background:linear-gradient(#ffb164,#fa8b3b); box-shadow:0 3px 3px #7c3e2117,inset 0 -2px 1px #ec782c; }
+.responsible-entry-card::before { left:calc(50% - 56px); transform:rotate(-6deg); }
+.responsible-entry-card::after { right:calc(50% - 56px); transform:rotate(6deg); }
+#responsible-entry-dialog:not([open]) .ember-puppet *,#view-landing[data-motion='paused'] ~ #responsible-entry-dialog .ember-puppet * { animation-play-state:paused!important; }
+[data-theme='dark'] .responsible-entry-dialog { --entry-surface:#2c223d; --entry-ink:#f4edff; --entry-muted:#d0c2e2; --entry-info-ink:#e0d5ee; --entry-soft:#362a48; --entry-border:#5d4976; }
+[data-theme='dark'] .responsible-entry-law a { color:#cfb4ff; }
+@media (max-width:480px) {
+    .responsible-entry-card { padding:22px 20px; }
+    .responsible-entry-card h2 { font-size:21px; }
+}
+
+@media (min-width: 1101px) {
+    .welcome-header { padding-block: 24px; }
+    .welcome-header .topbar-wordmark { gap: 12px; }
+    .welcome-header .ember-brand { width: 60px; height: 66px; }
+    .welcome-location { font-size: 12px; }
+    .welcome-tools .language-switch button { min-height: 44px; font-size: 14px; }
+    .welcome-hero { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: clamp(40px, 5vw, 80px); width: min(1440px, 100%); padding: 48px 64px 64px; }
+    .welcome-eyebrow { padding: 10px 15px; font-size: 12px; }
+    #view-landing .welcome-copy h1 { --welcome-heading-size: clamp(76px, 7.4vw, 104px); font-size: var(--welcome-heading-size); }
+    .welcome-copy > p { max-width: 520px; font-size: 18px; line-height: 1.8; }
+    .welcome-map-button { gap: 34px; min-height: 66px; padding: 18px 24px; font-size: 16px; }
+    .welcome-map-button .welcome-button-arrow { width: 30px; height: 30px; font-size: 22px; }
+    .welcome-features { gap: 12px 20px; font-size: 13px; }
+    .welcome-features span::before { width: 15px; height: 15px; font-size: 10px; }
+    .welcome-search { max-width: 520px; font-size: 15px; }
+    .welcome-search .landing-search-input { height: 52px; font-size: 16px; }
+    .welcome-search .search-btn { min-width: 90px; height: 52px; font-size: 14px; }
+    .welcome-search .quickjump-label, .welcome-search .quickjump-chip { font-size: 12px; }
+    .welcome-stage { min-height: 490px; }
+    .welcome-character { width: clamp(340px, 27vw, 410px); height: auto; aspect-ratio: 5 / 6; max-width: 94%; }
+    .welcome-character-halo { width: 440px; height: auto; aspect-ratio: 1; }
+    .welcome-speech { right: -8px; top: calc(50% - 215px); padding: 14px 19px; font-size: 15px; }
+    .welcome-footer, .welcome-motion-toggle { font-size: 12px; }
+}
 @media (min-width: 768px) and (max-height: 820px) {
     .welcome-header { padding-block: 16px; }
     .welcome-hero { padding-top: 28px; padding-bottom: 36px; }
@@ -123,9 +174,11 @@
     .welcome-footer-message { display: none; }
 }
 @media (max-width: 767px) {
-    .welcome-header { flex-wrap: wrap; gap: 8px; padding: 14px 20px; }
-    .welcome-header .topbar-wordmark { gap: 6px; flex-shrink: 0; font-size: 18px; }
-    .welcome-header .welcome-tools { margin: 0 0 0 auto; gap: 10px; }
+    .welcome-header { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 14px 20px; }
+    .welcome-header .topbar-wordmark { grid-column: 1; grid-row: 1; gap: 6px; flex-shrink: 0; font-size: 18px; }
+    .welcome-header .welcome-tools { display: contents; }
+    .welcome-tools > [data-theme-control] { grid-column: 2; grid-row: 1; justify-self: end; }
+    .welcome-tools .language-switch { grid-column: 1 / -1; grid-row: 2; justify-self: end; }
     .welcome-tools .language-switch button { min-height: 38px; padding-inline: 9px; font-size: 11px; }
     .welcome-tools .theme-toggle { width: 76px; height: 36px; }
     .welcome-tools .eclipse-art { transform: scale(.08); }
@@ -139,8 +192,11 @@
     .welcome-copy h1 > .welcome-title-line { margin-bottom: 5px; }
     .welcome-copy > p { max-width: 395px; margin: 19px auto 0; font-size: 13px; line-height: 1.8; }
     .welcome-actions { align-items: center; margin-top: 24px; }
-    .welcome-map-button { justify-content: center; gap: 22px; min-height: 54px; padding: 13px 17px; font-size: 12px; }
-    .welcome-features { justify-content: center; gap: 10px 13px; margin: 22px 0 12px; font-size: 10px; }
+    .welcome-map-button { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; width: 100%; max-width: 360px; min-height: 54px; padding: 13px 17px; font-size: 12px; text-align: center; }
+    .welcome-map-button > [data-i18n] { min-width: 0; text-wrap: balance; overflow-wrap: break-word; }
+    .welcome-features { display: grid; justify-items: start; gap: 9px; width: fit-content; max-width: 100%; margin: 20px auto 14px; color: var(--welcome-ink); font-size: 12px; }
+    .welcome-features span { min-width: 0; line-height: 1.5; text-align: left; }
+    .welcome-features span::before { flex-shrink: 0; }
     .welcome-search { margin: auto; text-align: left; font-size: 11px; }
     .welcome-search summary { margin: auto; }
     .welcome-search .landing-search-input { font-size: 16px; }

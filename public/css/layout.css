@@ -1,15 +1,4 @@
-/**
- * public/css/layout.css
- * ─────────────────────────────────────────────────────────────────────────────
- * EmbeReady — Layout & Structural CSS
- * Covers: base reset, landing view, map shell, drawer, bottom sheet,
- *         report section, responsive breakpoints.
- * ─────────────────────────────────────────────────────────────────────────────
- */
-
-/* ─────────────────────────────────────────────────────────────────────────────
-   BASE RESET & GLOBAL STYLES
-───────────────────────────────────────────────────────────────────────────── */
+/* Base styles */
 
 *,
 *::before,
@@ -36,7 +25,6 @@ body {
     min-height: 100dvh;
 }
 
-/* Screen reader only */
 .sr-only {
     position: absolute;
     width: 1px;
@@ -49,23 +37,18 @@ body {
     border: 0;
 }
 
-/* Focus styles — keyboard accessible */
 :focus-visible {
     outline: 2px solid var(--color-green-400);
     outline-offset: 2px;
 }
 
 a { color: inherit; text-decoration: none; }
-/* Scope img reset away from Leaflet's tile/pane images */
 img:not(.leaflet-tile):not(.leaflet-marker-icon):not(.leaflet-marker-shadow) { display: block; max-width: 100%; }
 button, input, select, textarea { font-family: inherit; }
 button { cursor: pointer; border: none; background: none; }
 ul, ol { list-style: none; }
 
-/* ─────────────────────────────────────────────────────────────────────────────
-   APP SHELL
-   Two views: #view-landing and #view-map. Only one visible at a time.
-───────────────────────────────────────────────────────────────────────────── */
+/* Application shell */
 
 #app {
     display: flex;
@@ -83,11 +66,7 @@ ul, ol { list-style: none; }
     display: flex;
 }
 
-/* ─────────────────────────────────────────────────────────────────────────────
-   LANDING VIEW
-   Full viewport, field-guide dispatch aesthetic.
-   Grid: 52px top bar | flex-1 hero | auto footer strip
-───────────────────────────────────────────────────────────────────────────── */
+/* Landing view */
 
 #view-landing {
     background-color: var(--surface-base);
@@ -95,7 +74,6 @@ ul, ol { list-style: none; }
     background-size: 120px 120px;
 }
 
-/* Top telemetry bar */
 .landing-topbar {
     height: var(--header-height);
     display: flex;
@@ -143,7 +121,6 @@ ul, ol { list-style: none; }
     gap: var(--space-2);
 }
 
-/* Landing hero */
 .landing-hero {
     flex: 1;
     display: grid;
@@ -153,7 +130,6 @@ ul, ol { list-style: none; }
     position: relative;
 }
 
-/* Vertical accent stripe (decorative editorial break) */
 .landing-hero::before {
     content: '';
     position: absolute;
@@ -211,7 +187,6 @@ ul, ol { list-style: none; }
     line-height: var(--leading-normal);
 }
 
-/* Search form */
 .landing-search-form {
     display: flex;
     gap: var(--space-2);
@@ -249,7 +224,6 @@ ul, ol { list-style: none; }
     box-shadow: 0 0 0 3px rgba(5,150,105,0.2);
 }
 
-/* Autocomplete dropdown */
 .search-autocomplete {
     position: absolute;
     top: calc(100% + 4px);
@@ -310,7 +284,6 @@ ul, ol { list-style: none; }
 .search-btn:hover { background: var(--color-green-400); transform: translateY(-1px); }
 .search-btn:active { transform: translateY(0); }
 
-/* Quick jump chips */
 .landing-quickjump {
     display: flex;
     flex-wrap: wrap;
@@ -360,7 +333,6 @@ ul, ol { list-style: none; }
 }
 .landing-explore-btn:hover { color: var(--color-bone-200); }
 
-/* Landing footer strip */
 .landing-footer {
     border-top: 1px solid var(--border-subtle);
     padding: var(--space-3) var(--space-6);
@@ -377,7 +349,6 @@ ul, ol { list-style: none; }
     letter-spacing: 0.05em;
 }
 
-/* Offline indicator */
 .offline-badge {
     font-family: var(--font-mono);
     font-size: var(--text-xs);
@@ -391,9 +362,7 @@ ul, ol { list-style: none; }
 }
 .offline-badge.is-visible { display: inline-block; }
 
-/* ─────────────────────────────────────────────────────────────────────────────
-   MAP VIEW SHELL
-───────────────────────────────────────────────────────────────────────────── */
+/* Map view */
 
 #view-map {
     position: relative;
@@ -402,7 +371,6 @@ ul, ol { list-style: none; }
     overflow-x: hidden;
 }
 
-/* Global map header bar */
 .map-header {
     position: fixed;
     top: 0;
@@ -437,7 +405,6 @@ ul, ol { list-style: none; }
     flex-shrink: 0;
 }
 
-/* Live fire counter badge */
 .live-counter {
     display: flex;
     align-items: center;
@@ -454,7 +421,6 @@ ul, ol { list-style: none; }
     cursor: pointer;
     transition: background var(--dur-fast);
 }
-.live-counter:hover { background: rgba(220,38,38,0.16); }
 .live-counter .live-dot {
     width: 6px;
     height: 6px;
@@ -464,7 +430,6 @@ ul, ol { list-style: none; }
 }
 .live-counter.is-hidden { display: none; }
 
-/* Filter bar */
 .filter-bar {
     position: fixed;
     top: var(--header-height);
@@ -484,7 +449,6 @@ ul, ol { list-style: none; }
 }
 .filter-bar::-webkit-scrollbar { display: none; }
 
-/* The map viewport container */
 .map-viewport-wrapper {
     position: relative;
     width: 100%;
@@ -494,7 +458,6 @@ ul, ol { list-style: none; }
     overflow: hidden;
 }
 
-/* The map itself fills its container */
 #map {
     position: relative;
     width: 100%;
@@ -502,16 +465,13 @@ ul, ol { list-style: none; }
     z-index: var(--z-map);
 }
 
-/* When drawer is open on desktop, map viewport shifts left */
 @media (min-width: 768px) {
     .drawer-open .map-viewport-wrapper {
         width: calc(100% - var(--drawer-width));
     }
 }
 
-/* ─────────────────────────────────────────────────────────────────────────────
-   DETAIL DRAWER (desktop: right side panel; mobile: bottom sheet)
-───────────────────────────────────────────────────────────────────────────── */
+/* Detail drawer */
 
 #hazard-drawer {
     position: fixed;
@@ -524,7 +484,6 @@ ul, ol { list-style: none; }
     overscroll-behavior: contain;
 }
 
-/* Desktop — right panel */
 @media (min-width: 768px) {
     #hazard-drawer {
         top: 0;
@@ -540,7 +499,6 @@ ul, ol { list-style: none; }
     }
 }
 
-/* Mobile — bottom sheet */
 @media (max-width: 767px) {
     #hazard-drawer {
         left: 0;
@@ -554,7 +512,6 @@ ul, ol { list-style: none; }
     #hazard-drawer.is-open {
         transform: translateY(0);
     }
-    /* Bottom sheet drag handle */
     #hazard-drawer::before {
         content: '';
         display: block;
@@ -566,12 +523,10 @@ ul, ol { list-style: none; }
     }
 }
 
-/* Drawer inner scrollable content */
 .drawer-inner {
     padding: var(--space-5) var(--space-5) var(--space-10);
 }
 
-/* Drawer close button */
 .drawer-close {
     position: sticky;
     top: 0;
@@ -601,17 +556,13 @@ ul, ol { list-style: none; }
     background: var(--color-bone-300);
 }
 
-/* ─────────────────────────────────────────────────────────────────────────────
-   REPORT FORM SECTION (below map scroll area)
-   Only shown in map view, scrolled to via button.
-───────────────────────────────────────────────────────────────────────────── */
+/* Report section */
 
 #report-section {
     position: relative;
     background: var(--color-charcoal-900);
     border-top: 4px solid var(--border-subtle);
     padding: var(--space-10) var(--space-6);
-    /* Pushed below fixed map by JS scroll; visible only on scroll */
 }
 
 .report-section-inner {
@@ -619,9 +570,7 @@ ul, ol { list-style: none; }
     margin: 0 auto;
 }
 
-/* ─────────────────────────────────────────────────────────────────────────────
-   MODAL OVERLAY (confirmation dialog after report submit)
-───────────────────────────────────────────────────────────────────────────── */
+/* Confirmation overlay */
 
 .modal-overlay {
     position: fixed;
@@ -678,9 +627,7 @@ ul, ol { list-style: none; }
     gap: var(--space-3);
 }
 
-/* ─────────────────────────────────────────────────────────────────────────────
-   TOAST NOTIFICATIONS
-───────────────────────────────────────────────────────────────────────────── */
+/* Toast notifications */
 
 #toast-container {
     position: fixed;
@@ -709,9 +656,7 @@ ul, ol { list-style: none; }
 .toast.is-error { border-left-color: var(--risk-heavy); }
 .toast.is-warning { border-left-color: var(--risk-mod); }
 
-/* ─────────────────────────────────────────────────────────────────────────────
-   MOBILE REPORT TRIGGER (FAB)
-───────────────────────────────────────────────────────────────────────────── */
+/* Mobile report button */
 
 .report-fab {
     position: fixed;
@@ -745,9 +690,7 @@ ul, ol { list-style: none; }
     line-height: 1;
 }
 
-/* ─────────────────────────────────────────────────────────────────────────────
-   RESPONSIVE ADJUSTMENTS
-───────────────────────────────────────────────────────────────────────────── */
+/* Responsive layout */
 
 @media (max-width: 480px) {
     .landing-content {
@@ -757,7 +700,7 @@ ul, ol { list-style: none; }
         padding: 0 var(--space-4);
     }
     .topbar-meta {
-        display: none; /* hide coords on very small screens */
+        display: none;
     }
     .landing-search-form {
         flex-direction: column;

@@ -1,4 +1,3 @@
-// Shaded raster cutouts in a 2D SVG rig. No vector redraw of Ember's face.
 export const EMBER_STATES = ['idle', 'greeting', 'walking', 'thinking', 'success'];
 const ATLAS = new URL('../images/ember-texture-atlas.png', import.meta.url).href;
 const ORIGINAL = new URL('../images/embeready-mascot.png', import.meta.url).href;
@@ -34,7 +33,7 @@ export function createEmberPuppet(className = '') {
         ${joint('head', 168, 218, sprite('head', -106, -218, 220, 226))}
       </g>
     </svg>`;
-    // A broken atlas should display the original, never disassembled blank parts.
+    // The original artwork remains visible when atlas loading fails.
     const check = new Image();
     check.addEventListener('error', () => {
         const fallback = document.createElement('img');

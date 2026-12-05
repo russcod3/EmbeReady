@@ -1,26 +1,52 @@
 'use strict';
 const {test,before,after}=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const os=require('node:os');const path=require('node:path');const express=require('express');
-const testDir=fs.mkdtempSync(path.join(os.tmpdir(),'embeready-report-tests-'));process.env.DB_PATH=path.join(testDir,'reports.db');process.env.RATE_LIMIT_MAX='100';process.env.GEMINI_API_KEY='test-only-key';process.env.GEMINI_MODEL='gemini-test';process.env.ADMIN_PASSWORD='test-8pw';
+const testDir=fs.mkdtempSync(path.join(os.tmpdir(),'embeready-report-tests-'));process.env.DB_PATH=path.join(testDir,'reports.db');process.env.RATE_LIMIT_MAX='100';process.env.AI_PROVIDER='ollama';process.env.ADMIN_PASSWORD='test-8pw';
 const db=require('./db'),ai=require('./ai'),service=require('./assessment-service');let server,base;
 const result=()=>({assessment:{overall_score:75,assessed_level:'heavy',factors_json:'{}',confidence_level:'medium',reasoning_summary:'Test assessment.',engine:'llm',model_version:'gemini-test',score_range:{min:75,max:75},missing_information:[],action_priority:'prompt',evidence_coverage:100},plan:{...Object.fromEntries(['before_steps','during_steps','after_steps','evacuation_tips','prohibited_actions'].map(k=>[k+'_json','["Stay clear.","Contact responders."]'])),local_context_notes:'Test only.'}});
 before(async()=>{db.prepare('INSERT INTO barangays(id,name,classification,center_lat,center_lng) VALUES(1,?,?,?,?)').run('Test barangay','urban',13.7565,121.0583);const app=express();app.use(express.json());app.use('/api/reports',require('./routes/reports'));app.use('/api/hazards',require('./routes/hazards'));app.use('/api/contacts',require('./routes/contacts'));app.use('/api/assessments',require('./routes/assessments'));app.use('/api/admin',require('./routes/admin'));app.use('/api/report-follow-up',require('./reporter-followups').publicRouter);server=await new Promise(resolve=>{const running=app.listen(0,'127.0.0.1',()=>resolve(running));});base=`http://127.0.0.1:${server.address().port}`;});
 after(async()=>{await service.waitForIdle();await new Promise(resolve=>server.close(resolve));db.close();assert.equal(path.dirname(path.resolve(testDir)),path.resolve(os.tmpdir()));assert.ok(path.basename(testDir).startsWith('embeready-report-tests-'));fs.rmSync(testDir,{recursive:true,force:true});});
 const post=async(body,route='/api/reports')=>{const r=await fetch(base+route,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});return{status:r.status,body:await r.json()};};
 const get=async route=>(await(await fetch(base+route)).json()).data;
-const report=patch=>({reported_level:'low',category:'faulty_wiring',title:'Sparking wires near a house',lat:13.756512345,lng:121.058312345,...patch});
+const verifyFixture=id=>db.prepare("INSERT INTO report_reviews(report_id,decision) SELECT id,'validated' FROM reports WHERE hazard_id=? ON CONFLICT(report_id) DO UPDATE SET decision='validated'").run(id);
+const report=patch=>({observation_ignition_sources:'unknown',observation_fuel_combustibles:'unknown',observation_proximity_to_people:'unknown',observation_truck_access:'unknown',barangay_id:1,reported_level:'low',category:'faulty_wiring',title:'Sparking wires near a house',lat:13.756512345,lng:121.058312345,...patch});
 
 test('the public station directory returns the saved volunteer-brigade pin and the PDF phone line', async () => {
     const stations = await get('/api/contacts/fire-stations');
     const brigade = stations.find(station => station.id === 'fire-06');
     assert.equal(brigade.name, 'Batangas Filipino Chinese Volunteer Fire Brigade, Inc.');
-    assert.deepEqual([brigade.lat, brigade.lng], [13.75668, 121.05587]);
+    assert.deepEqual([brigade.lat, brigade.lng], [13.7564836, 121.0557153]);
     assert.deepEqual(brigade.phoneNumbers.map(phone => phone.phone_dialable), ['+63437765911']);
     const contacts = await get('/api/contacts');
     assert.equal(contacts.filter(contact => contact.agency_type === 'Volunteer Fire Brigade').length, 1);
 });
-test('live fire saves from a pin and never invokes Gemini',async()=>{let calls=0;ai.assessReport=async()=>{calls++;return result();};const r=await post({report_type:'live_fire',lat:13.7566,lng:121.0584});assert.equal(r.status,201);assert.equal(r.body.ai_status,'not_requested');assert.equal(calls,0);const detail=await get('/api/hazards/'+r.body.hazard_id);assert.equal(detail.hazard.status,'active');assert.equal(detail.hazard.description,'');assert.equal(detail.hazard.photo_url,null);});
-test('report saves before slow Gemini finishes and keeps reporter severity distinct',async()=>{let resolve;ai.assessReport=()=>new Promise(r=>resolve=r);const r=await post(report());assert.equal(r.status,201);let detail=await get('/api/hazards/'+r.body.hazard_id);assert.equal(detail.hazard.reported_level,'low');assert.equal(detail.hazard.risk_level,'low');assert.equal(detail.assessment,null);resolve(result());await service.waitForIdle();detail=await get('/api/hazards/'+r.body.hazard_id);assert.equal(detail.hazard.risk_level,'heavy');assert.equal(detail.hazard.reported_level,'low');assert.equal(detail.assessment.overall_score,75);assert.equal(detail.plan.before_steps.length,2);assert.equal(detail.hazard.lat,13.756512345);assert.equal(detail.hazard.lng,121.058312345);});
-test('Gemini failure preserves the report without a generated score',async()=>{ai.assessReport=async()=>{throw new Error('Test unavailable');};const r=await post(report());await service.waitForIdle();const detail=await get('/api/hazards/'+r.body.hazard_id);assert.equal(detail.assessment,null);assert.equal(detail.plan,null);assert.equal(detail.hazard.risk_level,'low');assert.equal(detail.hazard.ai_status,'unavailable');});
+test('reviewed landmarks search to the same coordinates as the map catalogue',async()=>{
+ for(const place of require('../public/data/map-locations.json')){
+  const hits=await get('/api/hazards/meta/geocode?q='+encodeURIComponent(place.name));
+  assert.ok(hits.some(hit=>hit.name===place.name&&hit.lat===place.lat&&hit.lng===place.lng),place.name);
+ }
+ const aliases=await get('/api/hazards/meta/geocode?q='+encodeURIComponent('Batangas Sports Coliseum'));
+ assert.ok(aliases.some(hit=>hit.name==='Batangas City Sports Center / Coliseum'));
+});
+
+test('City Hall is included in all public contact routes and newly submitted report contacts',async()=>{
+ const saved=await post({report_type:'live_fire',barangay_id:1,lat:13.7566,lng:121.0584});
+ assert.equal(saved.status,201);
+ const detail=await get('/api/hazards/'+saved.body.hazard_id);
+ for(const contacts of [await get('/api/contacts'),await get('/api/contacts/'+encodeURIComponent('Test barangay')),detail.contacts,saved.body.contacts]){
+  const city=contacts.find(contact=>contact.facility_name==='Batangas City Hall');
+  assert.ok(city);assert.equal(city.phone_display,'(043) 723 1511');assert.equal(city.phone_dialable,'+63437231511');assert.equal(city.is_placeholder,0);
+ }
+});
+
+test('a shelter label without facility coordinates is never geocoded to the barangay centre',async()=>{
+ db.prepare('INSERT INTO barangays(id,name,classification,center_lat,center_lng,evacuation_center_name) VALUES(9901,?,?,?,?,?)').run('Location review barangay','urban',13.75,121.05,'Unverified Gymnasium');
+ try {const hits=await get('/api/hazards/meta/geocode?q=Unverified%20Gymnasium');assert.equal(hits.length,0);}
+ finally {db.prepare('DELETE FROM barangays WHERE id=9901').run();}
+});
+
+test('live fire saves from a pin and never invokes Gemini',async()=>{let calls=0;ai.assessReport=async()=>{calls++;return result();};const r=await post({report_type:'live_fire',barangay_id:1,lat:13.7566,lng:121.0584});assert.equal(r.status,201);assert.equal(r.body.ai_status,'not_requested');assert.equal(calls,0);const detail=await get('/api/hazards/'+r.body.hazard_id);assert.equal(detail.hazard.status,'active');assert.equal(detail.hazard.description,'');assert.equal(detail.hazard.photo_url,null);});
+test('report waits for admin request before slow Qwen starts and keeps reporter severity distinct',async()=>{let resolve;ai.assessReport=()=>new Promise(r=>resolve=r);const r=await post(report());assert.equal(r.status,201);assert.equal(resolve,undefined);assert.equal(r.body.ai_status,'not_started');verifyFixture(r.body.hazard_id);service.enqueue(r.body.hazard_id,{admin:true});await new Promise(resolve=>setImmediate(resolve));let detail=await get('/api/hazards/'+r.body.hazard_id);assert.equal(detail.hazard.reported_level,'low');assert.equal(detail.hazard.risk_level,'low');assert.equal(detail.assessment,null);resolve(result());await service.waitForIdle();detail=await get('/api/hazards/'+r.body.hazard_id);assert.equal(detail.hazard.risk_level,'heavy');assert.equal(detail.hazard.reported_level,'low');assert.equal(detail.assessment.overall_score,75);assert.equal(detail.plan.before_steps.length,2);assert.equal(detail.hazard.lat,13.756512345);assert.equal(detail.hazard.lng,121.058312345);});
+test('Gemini failure preserves the report without a generated score',async()=>{ai.assessReport=async()=>{throw new Error('Test unavailable');};const r=await post(report());verifyFixture(r.body.hazard_id);service.enqueue(r.body.hazard_id,{admin:true});await service.waitForIdle();const detail=await get('/api/hazards/'+r.body.hazard_id);assert.equal(detail.assessment,null);assert.equal(detail.plan.source,'authored');assert.equal(detail.plan.format_version,'precautions-v1');assert.ok(detail.plan.emergency_steps.length>=2);assert.equal(detail.hazard.risk_level,'low');assert.equal(detail.hazard.ai_status,'unavailable');});
 test('legacy rule assessments remain archived and do not impersonate Gemini',async()=>{const h=db.prepare('SELECT id FROM hazards ORDER BY id DESC LIMIT 1').get();db.prepare('INSERT INTO risk_assessments(hazard_id,overall_score,assessed_level,engine,model_version) VALUES(?,90,?,?,?)').run(h.id,'heavy','rule_based','rules-v1.0');const detail=await get('/api/hazards/'+h.id);assert.equal(detail.assessment,null);assert.equal(detail.hazard.risk_level,'low');});
 test('website loading shows saved demo cards without any Gemini calls and preserves every pin',async()=>{
  const insert=db.prepare('INSERT INTO hazards(ref_code,title,barangay_id,category,risk_level,status,lat,lng,is_demo) VALUES(?,?,1,?,?,?,?,?,1)');
@@ -29,30 +55,77 @@ test('website loading shows saved demo cards without any Gemini calls and preser
  await post({},'/api/assessments/start');await service.waitForIdle();assert.equal(calls,0);
  const runs=db.prepare('SELECT COUNT(*) AS n FROM assessment_runs').get().n;await post({},'/api/assessments/start');assert.equal(db.prepare('SELECT COUNT(*) AS n FROM assessment_runs').get().n,runs);
  assert.deepEqual(db.prepare('SELECT id,lat,lng,photo_url,status FROM hazards ORDER BY id').all(),pins);
- const hazard=db.prepare("SELECT id FROM hazards WHERE ref_code='HZ-0003'").get();const detail=await get('/api/hazards/'+hazard.id);assert.equal(detail.assessment.engine,'mock');assert.equal(detail.assessment.overall_score,87);assert.equal(Object.keys(detail.assessment.factors).length,10);assert.equal(detail.plan.before_steps.length,3);
+ const hazard=db.prepare("SELECT id FROM hazards WHERE ref_code='HZ-0003'").get();const detail=await get('/api/hazards/'+hazard.id);assert.equal(detail.assessment.engine,'mock');assert.equal(detail.assessment.overall_score,87);assert.equal(Object.keys(detail.assessment.factors).length,10);assert.deepEqual(Object.values(detail.assessment.display_factors).map(f=>[f.score,f.max_score]),[[14,20],[15,15],[14,15],[10,10]]);assert.equal(detail.plan.before_steps.length,3);
+ const live=db.prepare("SELECT id FROM hazards WHERE ref_code='HZ-0015'").get();
+ assert.equal(db.prepare('SELECT COUNT(*) AS n FROM assessment_runs WHERE hazard_id=?').get(live.id).n,0);
+ assert.equal(service.detail(live.id).assessment,null);
+ assert.equal((await get('/api/hazards/'+live.id)).hazard.ai_status,'not_requested');
+});
+
+test('stored scores on seeded and real live fires remain archived and never appear in the API',async()=>{
+ const seeded=db.prepare("SELECT * FROM hazards WHERE ref_code='HZ-0015'").get();
+ const real=(await post({report_type:'live_fire',barangay_id:1,lat:13.7566,lng:121.0584})).body.hazard_id;
+ let calls=0;ai.assessReport=async()=>{calls++;return result();};
+ for(const id of [seeded.id,real]){
+  const original=db.prepare('SELECT * FROM hazards WHERE id=?').get(id);
+  // Legacy seed images are not user-uploaded incident photos.
+  if(original.is_demo)db.prepare('UPDATE hazards SET photo_url=? WHERE id=?').run('/uploads/seed/hazard-15.jpg',id);
+  const before=await get('/api/hazards/'+id);
+  const beforeTotals=service.status();
+  const saved=JSON.stringify(require('./data/demo-assessments.json')['HZ-0015'].result);
+  const runId=Number(db.prepare('INSERT INTO assessment_runs(hazard_id,input_hash,input_json,result_json,model_version,rubric_version) VALUES(?,?,?,?,?,?)').run(id,'archived-live-test','{}',saved,'prepared-demo-v1','evidence-v2').lastInsertRowid);
+  db.prepare("INSERT INTO assessment_jobs(hazard_id,state,input_hash,run_id) VALUES(?,'completed',?,?)").run(id,'archived-live-test',runId);
+  try{
+   for(const status of ['active','contained','resolved']){
+    db.prepare('UPDATE hazards SET status=?,active_started_at=? WHERE id=?').run(status,'2026-12-04T00:00:00Z',id);
+    service.startAll();
+    assert.deepEqual(service.status(),beforeTotals);
+    assert.equal(service.detail(id).assessment,null);
+    assert.equal(service.detail(id).plan,null);
+    assert.equal(service.enqueue(id,{admin:true,force:true}).accepted,false);
+    const detail=await get('/api/hazards/'+id);
+    assert.equal(detail.assessment,null);assert.equal(detail.hazard.risk_level,null);assert.equal(detail.hazard.ai_status,'not_requested');
+    assert.equal(detail.plan.source,'authored');assert.ok(detail.plan.emergency_steps.length>=2);
+    assert.match(detail.plan.what_to_do.join(' '),/After the fire subsides/);
+    assert.equal(detail.hazard.photo_url,null);
+    assert.deepEqual(detail.contacts,before.contacts);assert.deepEqual(detail.history,before.history);
+    assert.deepEqual([detail.hazard.lat,detail.hazard.lng],[original.lat,original.lng]);
+    const listed=(await get('/api/hazards')).find(row=>row.id===id);
+    assert.equal(listed.overall_score,null);assert.equal(listed.assessed_level,null);assert.equal(listed.risk_level,null);assert.equal(listed.ai_status,'not_requested');
+    assert.equal(listed.photo_url,null);
+    assert.ok(!(await get('/api/hazards?risk_level=heavy')).some(row=>row.id===id));
+    assert.equal(db.prepare('SELECT result_json FROM assessment_runs WHERE id=?').get(runId).result_json,saved);
+   }
+  }finally{
+   db.prepare('DELETE FROM assessment_jobs WHERE hazard_id=?').run(id);
+   db.prepare('DELETE FROM assessment_runs WHERE id=?').run(runId);
+   db.prepare('UPDATE hazards SET status=?,active_started_at=?,photo_url=? WHERE id=?').run(original.status,original.active_started_at,original.photo_url,id);
+  }
+ }
+ assert.equal(calls,0);
 });
 test('real reports never consume fictional local history',()=>{db.prepare('INSERT INTO fire_history(barangay_id,incident_name,incident_year,is_demo) VALUES(1,?,2023,1)').run('Fictional incident');const real=db.prepare('SELECT id FROM hazards WHERE is_demo=0 LIMIT 1').get(),mock=db.prepare('SELECT id FROM hazards WHERE is_demo=1 LIMIT 1').get();assert.ok(!service.buildInput(real.id).context.evidence.some(e=>e.id.startsWith('history.')));assert.ok(service.buildInput(mock.id).context.evidence.some(e=>e.source==='mock'&&e.id.startsWith('history.')));});
 test('changed community evidence can be assessed after cooldown without touching saved demo results',async()=>{
  const h=db.prepare("SELECT id FROM hazards WHERE is_demo=0 AND status<>'active' ORDER BY id LIMIT 1").get();
  let calls=0;ai.assessReport=async()=>{calls++;return result();};
- db.prepare('UPDATE hazard_observations SET data_json=? WHERE hazard_id=?').run(JSON.stringify({source:'mock',fields:{escape_routes:'Updated fictional obstruction'}}),h.id);
+ db.prepare('UPDATE hazard_observations SET data_json=? WHERE hazard_id=?').run(JSON.stringify({source:'mock',fields:{truck_access:'Updated obstruction'}}),h.id);
  db.prepare('UPDATE assessment_attempts SET attempted_at=attempted_at-86400000 WHERE hazard_id=?').run(h.id);
- service.enqueue(h.id);await service.waitForIdle();assert.equal(calls,1);
+ service.enqueue(h.id,{admin:true});await service.waitForIdle();assert.equal(calls,1);
 });
-test('the assessment and precautions publish atomically',async()=>{ai.assessReport=async()=>result();db.exec("CREATE TRIGGER reject_result BEFORE INSERT ON assessment_runs BEGIN SELECT RAISE(ABORT,'test write failure'); END");try{const r=await post(report());await service.waitForIdle();const detail=await get('/api/hazards/'+r.body.hazard_id);assert.equal(detail.assessment,null);assert.equal(detail.plan,null);assert.equal(detail.hazard.ai_status,'unavailable');}finally{db.exec('DROP TRIGGER reject_result');}});
+test('the assessment and precautions publish atomically',async()=>{ai.assessReport=async()=>result();db.exec("CREATE TRIGGER reject_result BEFORE INSERT ON assessment_runs BEGIN SELECT RAISE(ABORT,'test write failure'); END");try{const r=await post(report());verifyFixture(r.body.hazard_id);service.enqueue(r.body.hazard_id,{admin:true});await service.waitForIdle();const detail=await get('/api/hazards/'+r.body.hazard_id);assert.equal(detail.assessment,null);assert.equal(detail.plan.source,'authored');assert.equal(detail.plan.format_version,'precautions-v1');assert.ok(detail.plan.emergency_steps.length>=2);assert.equal(detail.hazard.ai_status,'unavailable');}finally{db.exec('DROP TRIGGER reject_result');}});
 test('invalid reports never insert a pin',async()=>{const count=db.prepare('SELECT COUNT(*) AS n FROM hazards').get().n;assert.equal((await post({report_type:'live_fire'})).status,400);assert.equal((await post(report({reported_level:''}))).status,400);assert.equal(db.prepare('SELECT COUNT(*) AS n FROM hazards').get().n,count);});
 
 test('a shared Gemini outage stops the batch instead of leaving queued pins spinning',async()=>{
  let calls=0;ai.assessReport=async()=>{calls++;const error=new Error('Test Gemini service outage');error.status=503;throw error;};
  const pins=db.prepare('SELECT id,lat,lng FROM hazards ORDER BY id').all();
- service.startAll({retry:true});await service.waitForIdle();
+ service.startAll({retry:true,admin:true});await service.waitForIdle();
  const state=service.status();assert.ok(calls<=2);assert.equal(state.queued,0);assert.equal(state.processing,0);assert.ok(state.unavailable>0);
  assert.deepEqual(db.prepare('SELECT id,lat,lng FROM hazards ORDER BY id').all(),pins);
 });
 
 test('prepared mock records never spend quota even when enqueue is called explicitly',async()=>{
  let calls=0;ai.assessReport=async()=>{calls++;return result();};const hazard=db.prepare("SELECT id FROM hazards WHERE ref_code='HZ-0003'").get();
- service.enqueue(hazard.id,{force:true});await service.waitForIdle();assert.equal(calls,0);assert.equal(service.detail(hazard.id).assessment.engine,'mock');
+ service.enqueue(hazard.id,{admin:true,force:true});await service.waitForIdle();assert.equal(calls,0);assert.equal(service.detail(hazard.id).assessment.engine,'mock');
 });
 test('successful historical Gemini assessment and precautions remain exactly preserved',async()=>{
  const hazard=db.prepare("INSERT INTO hazards(ref_code,title,barangay_id,category,risk_level,status,lat,lng) VALUES('PRESERVED-GEMINI','Saved bamboo report',1,'other','moderate','potential',13.75,121.05)").run();const id=Number(hazard.lastInsertRowid);
@@ -60,8 +133,8 @@ test('successful historical Gemini assessment and precautions remain exactly pre
  db.prepare("INSERT INTO risk_assessments(hazard_id,overall_score,assessed_level,factors_json,confidence_level,reasoning_summary,engine,model_version,created_at) VALUES(?,40,'moderate',?,'high','Original Gemini summary.','llm','gemini-2.5-flash-lite','2026-11-07 10:33:41')").run(id,factors);
  const steps='["Original safety step.","Original follow-up step."]';db.prepare("INSERT INTO preparedness_plans(hazard_id,before_steps_json,during_steps_json,after_steps_json,evacuation_tips_json,prohibited_actions_json,local_context_notes,created_at) VALUES(?,?,?,?,?,?,?,'2026-11-07 10:33:41')").run(id,steps,steps,steps,steps,steps,'[AI-generated guidance] Original context.');
  const original=db.prepare('SELECT * FROM risk_assessments WHERE hazard_id=?').get(id);let calls=0;ai.assessReport=async()=>{calls++;return result();};
- await post({},'/api/assessments/start');service.enqueue(id,{force:true});await service.waitForIdle();const detail=await get('/api/hazards/'+id);
- assert.equal(calls,0);assert.equal(detail.assessment.overall_score,40);assert.equal(detail.assessment.factors_json,factors);assert.equal(detail.assessment.reasoning_summary,'Original Gemini summary.');assert.equal(detail.assessment.model_version,'gemini-2.5-flash-lite');assert.deepEqual(detail.plan.before_steps,JSON.parse(steps));assert.deepEqual(db.prepare('SELECT * FROM risk_assessments WHERE hazard_id=?').get(id),original);
+ await post({},'/api/assessments/start');service.enqueue(id,{admin:true,force:true});await service.waitForIdle();const detail=await get('/api/hazards/'+id);
+ assert.equal(calls,0);assert.equal(detail.assessment.overall_score,40);assert.equal(detail.assessment.factors_json,factors);assert.deepEqual(Object.values(detail.assessment.display_factors).map(f=>[f.score,f.max_score]),[[8,20],[6,15],[null,15],[null,10]]);assert.equal(detail.assessment.reasoning_summary,'Original Gemini summary.');assert.equal(detail.assessment.model_version,'gemini-2.5-flash-lite');assert.deepEqual(detail.plan.before_steps,JSON.parse(steps));assert.deepEqual(db.prepare('SELECT * FROM risk_assessments WHERE hazard_id=?').get(id),original);
 });
 
 test('admin review accepts an 8-character password, persists evaluations, and rejects stale updates', async () => {
@@ -95,7 +168,7 @@ test('admin review accepts an 8-character password, persists evaluations, and re
     assert.equal((await admin(root + '/reviewers', 'GET', namedCookie)).status, 403);
 
     ai.assessReport = async () => result();
-    const submitted = await post(report({ description: 'Visible sparks', observation_truck_access: 'Narrow lane' }));
+    const submitted = await post(report({ description: 'Visible sparks', observation_truck_access: 'limited' }));
     await service.waitForIdle();
     const { ref_number: ref, hazard_id: hazardId } = submitted.body;
     const route = queue + '/' + ref;
@@ -105,8 +178,8 @@ test('admin review accepts an 8-character password, persists evaluations, and re
     const initial = (await (await admin(route, 'GET', cookie)).json()).data;
     assert.equal(initial.version, 0);
     assert.equal(initial.description, 'Visible sparks');
-    assert.equal(initial.observations.truck_access, 'Narrow lane');
-    assert.equal(initial.assessment.overall_score, 75);
+    assert.equal(initial.observations.truck_access, 'Road appears narrow, steep or partly blocked');
+    assert.equal(initial.assessment, null);
     assert.equal('reporter_ip_hash' in initial, false);
     assert.ok(initial.nearby.some(item => item.incident_status === 'active' && item.distance < 100));
     assert.ok(initial.nearby.every(item => item.ref_number !== ref && item.distance <= 500));
@@ -146,6 +219,9 @@ test('admin review accepts an 8-character password, persists evaluations, and re
     assert.equal(changed.decision, 'validated');
     assert.equal(changed.reason, null);
     assert.equal(changed.history.length, 3);
+    assert.equal(service.detail(hazardId).ai_status,'not_started');
+    assert.equal((await admin(root+'/assessments/'+hazardId+'/try','POST',namedCookie,{})).status,202);
+    await service.waitForIdle();
     const publicHazard = await get('/api/hazards/' + hazardId);
     assert.equal(publicHazard.hazard.risk_level, 'heavy');
     assert.equal(publicHazard.hazard.status, 'potential');
@@ -182,8 +258,8 @@ test('workflow keeps follow-ups, duplicates, incident status and practice report
     const cookie = login.headers.get('set-cookie').split(';')[0];
     const adminGet = async route => (await (await send(route, 'GET', undefined, cookie)).json()).data;
 
-    const first = (await post({ report_type: 'live_fire', lat: 13.7566, lng: 121.0584 })).body;
-    const second = (await post({ report_type: 'live_fire', lat: 13.7567, lng: 121.0585 })).body;
+    const first = (await post({ report_type: 'live_fire', barangay_id: 1, lat: 13.7566, lng: 121.0584 })).body;
+    const second = (await post({ report_type: 'live_fire', barangay_id: 1, lat: 13.7567, lng: 121.0585 })).body;
     const original = first.ref_number;
     const duplicate = second.ref_number;
     const save = (ref, body) => send('/reports/' + ref + '/workflow', 'PUT', body, cookie);
@@ -375,4 +451,68 @@ test('Needs attention uses the oldest due date and retains the cursor after a re
     })).status, 200);
     const advanced = await (await send(search + '&next_after=' + refs[1] + '&next_priority=2&next_since=2000-01-10')).json();
     assert.equal(advanced.next_ref, refs[2]);
+});
+
+test('assessment input translates older dropdown codes and current labels into the same evidence',()=>{
+ const row=db.prepare("SELECT id FROM hazards WHERE is_demo=0 AND status='potential' ORDER BY id LIMIT 1").get();
+ const observations=db.prepare('SELECT data_json FROM hazard_observations WHERE hazard_id=?').get(row.id);
+ const update=db.prepare('UPDATE hazard_observations SET data_json=? WHERE hazard_id=?');
+ try{
+  const input=fields=>{
+   update.run(JSON.stringify({source:'community_report',fields}),row.id);
+   return service.buildInput(row.id).context.evidence.filter(item=>item.reported_choice);
+  };
+  const older=input({ignition_sources:'active_signs',proximity_to_people:'six_to_twenty',truck_access:'unknown'});
+  assert.deepEqual(older,input({ignition_sources:'Sparks, flames or glowing embers seen',proximity_to_people:'About 6–20 people nearby',truck_access:'Not sure / could not observe'}));
+  assert.deepEqual(older.map(item=>item.reported_choice),['active_signs','six_to_twenty','unknown']);
+  const [custom]=input({truck_access:{choice:'other',text:'A locked gate blocks the road.'}});
+  assert.equal(custom.id,'site.truck_access');
+  assert.equal(custom.reported_choice,'other');
+  assert.equal(custom.text,'A locked gate blocks the road.');
+ }finally{update.run(observations.data_json,row.id);}
+});
+
+test('listed evacuation sites are sent as guidance context and do not conflict with saved Qwen notes',async()=>{
+ const setSite=db.prepare('UPDATE barangays SET evacuation_center_name=? WHERE id=1');
+ const oldSite=db.prepare('SELECT evacuation_center_name FROM barangays WHERE id=1').get().evacuation_center_name;
+ const oldAssess=ai.assessReport;
+ const contact=db.prepare('INSERT INTO emergency_contacts (jurisdiction,agency_type,facility_name,phone_display,phone_dialable,is_placeholder) VALUES (?,?,?,?,?,?)');
+ const contactIds=[
+  contact.run('Test barangay','Barangay','Test contact','000-0000','0000000',0).lastInsertRowid,
+  contact.run('Test barangay','Barangay','Sample contact','000-1111','0001111',1).lastInsertRowid
+ ];
+ const site='Test Barangay Covered Court',missing=['No verified evacuation site or contact number','Road width not confirmed'];
+ const storedNote='No verified evacuation or contact details.';
+ const {authoredPlan}=require('./precautions');
+ try{
+  setSite.run(site);
+  let received;
+  ai.assessReport=async context=>{
+   received=context;
+   const value=result();
+   value.assessment.missing_information=missing;
+   value.plan={...authoredPlan({category:'dry_grass'}),source:'ollama',local_context_notes:storedNote};
+   return value;
+  };
+  const saved=await post(report({category:'dry_grass'}));
+  assert.equal(saved.status,201);
+  verifyFixture(saved.body.hazard_id);service.enqueue(saved.body.hazard_id,{admin:true});
+  await service.waitForIdle();
+  assert.deepEqual(received.guidance_context,{
+   listed_evacuation_site:site,shelter_availability:'unknown',safe_route:'unknown',contacts_listed:true
+  });
+  assert.equal(received.evidence.some(item=>item.text===site),false);
+  const detail=await get('/api/hazards/'+saved.body.hazard_id);
+  assert.equal(detail.hazard.evacuation_center_name,site);
+  assert.ok(detail.contacts.some(item=>item.facility_name==='Test contact'));
+  assert.deepEqual(detail.assessment.missing_information,['Road width not confirmed']);
+  assert.doesNotMatch(detail.plan.local_context_notes,/no verified evacuation/);
+  const stored=service.detail(saved.body.hazard_id);
+  assert.deepEqual(stored.assessment.missing_information,missing);
+  assert.equal(stored.plan.local_context_notes,storedNote);
+ }finally{
+  ai.assessReport=oldAssess;
+  setSite.run(oldSite);
+  for(const id of contactIds)db.prepare('DELETE FROM emergency_contacts WHERE id=?').run(id);
+ }
 });
