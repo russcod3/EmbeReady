@@ -115,7 +115,7 @@ Copy the relevant settings from `.env.example` into the deployment environment. 
 | `AI_MAX_ATTEMPTS_PER_REPORT` | `3` | Lifetime started jobs per report; permitted maximum 100. |
 | `PUBLIC_ORIGIN` | Derived from the request | Optional canonical origin, such as `https://your-domain.example`, for origin verification. |
 
-`REPORT_UPLOAD_DIR` can redirect newly accepted files for isolated tests. Normal operation uses `public/uploads/user`; changing this path also requires configuring how accepted images are served and read by the assessment/scanner pipeline.
+`REPORT_UPLOAD_DIR` sets the directory where EmbeReady saves and reads public report photos. Normal operation uses `public/uploads/user`. On a host with a persistent disk, set `DB_PATH` and `REPORT_UPLOAD_DIR` to paths on that disk. Copy existing public report photos to the configured directory so their saved URLs still resolve. Keep this directory dedicated to report photos.
 
 ## Installation and migration
 
