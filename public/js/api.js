@@ -69,6 +69,22 @@ export async function fetchContacts(barangay = '') {
 
 /** @param {FormData} formData */
 export async function submitReport(formData) {
+    const photo = formData.get('photo');
+    if (photo instanceof File && photo.size > 4 * 1024 * 1024) {
+        const upload = await apiFetch('/api/reports/photo-upload', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ type: photo.type, size: photo.size })
+        });
+        if (upload.direct) {
+            const response = await fetch(upload.putUrl, {
+                method: 'PUT', credentials: 'omit', headers: { 'Content-Type': photo.type }, body: photo
+            });
+            if (!response.ok) throw new Error('The photo could not be uploaded. Please try again.');
+            formData.delete('photo');
+            formData.set('photo_ticket', upload.ticket);
+        }
+    }
     const data = await apiFetch('/api/reports', {
         method: 'POST',
         body:   formData

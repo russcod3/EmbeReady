@@ -2,11 +2,12 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { photoFile } = require('./photo-authenticity');
+const cloudPhotos = require('./vercel-photos');
 
-function deleteHazard(db, id, { reason, reviewer, version }) {
+async function deleteHazard(db, id, { reason, reviewer, version }) {
     const hazard = db.prepare('SELECT * FROM hazards WHERE id = ?').get(id);
     if (!hazard) return null;
-    const photo = photoFile(hazard.photo_url);
+    const photo = db.hosted ? cloudPhotos.fileName(hazard.photo_url) : photoFile(hazard.photo_url);
     let archived;
     db.runTransaction(() => {
         // Fake-report removal hides the map pin while retaining submitted evidence.
@@ -44,7 +45,10 @@ function deleteHazard(db, id, { reason, reviewer, version }) {
     if (archived) return { id, deleted:false, removed_from_map:true, photo_deleted:false, ...archived };
     let photoDeleted = false;
     if (photo && !db.prepare('SELECT 1 FROM hazards WHERE photo_url = ?').get(hazard.photo_url)) {
-        try { fs.unlinkSync(photo); photoDeleted = true; }
+        try {
+            if (db.hosted) photoDeleted = await cloudPhotos.remove(hazard.photo_url);
+            else { fs.unlinkSync(photo); photoDeleted = true; }
+        }
         catch (error) { console.warn('[admin] Report removed; photo cleanup failed for ' + path.basename(photo) + ': ' + error.code); }
     }
     return { id, deleted: true, photo_deleted: photoDeleted };

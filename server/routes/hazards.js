@@ -44,7 +44,14 @@ router.get('/', (req, res) => {
     }
     if (risk_level) { sql += ` AND (${riskLevelSql}) = ?`;  params.push(risk_level); }
     if (category)   { sql += ' AND h.category = ?';    params.push(category);   }
-    if (barangay_id){ sql += ' AND h.barangay_id = ?'; params.push(barangay_id);}
+    if (barangay_id) {
+        const barangay = Number(barangay_id);
+        if (!Number.isInteger(barangay) || barangay <= 0 || (db.hosted && barangay > 2147483647)) {
+            return res.json({ success: true, count: 0, data: [] });
+        }
+        sql += ' AND h.barangay_id = ?';
+        params.push(barangay);
+    }
     if (is_demo !== undefined) {
         sql += ' AND h.is_demo = ?';
         params.push(is_demo === '1' || is_demo === 'true' ? 1 : 0);
@@ -66,7 +73,10 @@ router.get('/', (req, res) => {
 
 router.get('/:id', (req, res) => {
     res.set('Cache-Control','no-store');
-    const { id } = req.params;
+    const id = Number(req.params.id);
+    if (!Number.isSafeInteger(id) || id <= 0 || (db.hosted && id > 2147483647)) {
+        return res.status(404).json({ success: false, error: 'Not found' });
+    }
     try {
         const hazard = db.prepare(`
             SELECT h.*, b.name AS barangay_name, b.classification AS barangay_classification,

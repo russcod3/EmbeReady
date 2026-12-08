@@ -25,7 +25,7 @@ const labels = { validated: 'verified', dismissed: 'fake', needs_verification: '
 
 function publicRow(row) {
     return { ...row, review_status: row.is_demo ? 'example' : labels[row.decision],
-        has_photo: Boolean(detector.photoFile(row.photo_url, { userOnly: false })),
+        has_photo: detector.photoAvailable(row.photo_url, { userOnly: false }),
         photo_scan: row.ai_score === null ? null : { ...detector.signal(row.ai_score), scanned_at: row.scanned_at },
         can_review: !row.is_demo && Boolean(row.ref_number),
         assessment_request: assessments.individualStatus(row.id, { admin: true }) };
@@ -34,7 +34,7 @@ function installAdminDashboard(router) {
     router.get('/overview', (req,res) => {
         const period=req.query.period??'weekly';
         if(typeof period!=='string'||!['daily','weekly','monthly'].includes(period))return fail(res,400,'Invalid analytics period.');
-        res.json({success:true,data:readOverview(db,period,{photoAvailable:url=>Boolean(detector.photoFile(url,{userOnly:true}))})});
+        res.json({success:true,data:readOverview(db,period,{photoAvailable:detector.photoAvailable})});
     });
     router.get('/session', (req, res) => res.json({ success: true, reviewer: req.reviewer }));
     router.get('/photo-scanner', (req, res) => res.json({ success: true, available: detector.available(), model: detector.model.name, local: true, threshold: detector.model.threshold }));
@@ -81,9 +81,11 @@ function installAdminDashboard(router) {
     router.post('/hazards/:id/photo-scan', async (req, res, next) => {
         const id = Number(req.params.id);
         if (!Number.isSafeInteger(id) || id < 1) return fail(res, 400, 'Invalid hazard.');
-        const row = db.prepare('SELECT id FROM hazards WHERE id=? AND is_demo=0').get(id);
-        if (!row) return fail(res, 404, 'Submitted report not found.');
-        try { res.json({ success: true, data: await detector.scan(db, id) }); }
+        try {
+            const row = db.prepare('SELECT id FROM hazards WHERE id=? AND is_demo=0').get(id);
+            if (!row) return fail(res, 404, 'Submitted report not found.');
+            res.json({ success: true, data: await detector.scan(db, id) });
+        }
         catch (error) {
             if (error.code === 'PHOTO_UNAVAILABLE') return fail(res, 400, error.message);
             if (error.code === 'PHOTO_CHANGED') return fail(res, 409, error.message);
@@ -91,17 +93,19 @@ function installAdminDashboard(router) {
             return fail(res, 503, error.code === 'SCANNER_BUSY' || error.code === 'SCANNER_NOT_INSTALLED' ? error.message : 'The local photo check could not finish. Try again; no verdict was recorded.');
         }
     });
-    router.delete('/hazards/:id', (req, res) => {
+    router.delete('/hazards/:id', async (req, res, next) => {
         if (!req.reviewer.supervisor) return fail(res, 403, 'Administrator access is required to remove a hazard.');
         const id = Number(req.params.id), { confirm, ref_code, reason, version } = req.body ?? {};
         if (!Number.isSafeInteger(id) || id < 1 || confirm !== true || typeof ref_code !== 'string' ||
             (version !== undefined && (!Number.isSafeInteger(version) || version < 0)) ||
             !['fake_report','no_longer_exists','requested_removal'].includes(reason)) return fail(res, 400, 'Confirm the hazard and a removal reason.');
-        const hazard = db.prepare('SELECT ref_code FROM hazards WHERE id=?').get(id);
-        if (!hazard) return fail(res, 404, 'This hazard has already been removed.');
-        if (hazard.ref_code !== ref_code) return fail(res, 409, 'The selected hazard changed. Reopen it before deleting.');
-        try { res.json({ success: true, data: deleteHazard(db, id, { reason, reviewer: req.reviewer.username, version }) }); }
-        catch (error) { if (['FAKE_REPORT_RETAINED','REPORT_CHANGED'].includes(error.code)) return fail(res, 409, error.message); throw error; }
+        try {
+            const hazard = db.prepare('SELECT ref_code FROM hazards WHERE id=?').get(id);
+            if (!hazard) return fail(res, 404, 'This hazard has already been removed.');
+            if (hazard.ref_code !== ref_code) return fail(res, 409, 'The selected hazard changed. Reopen it before deleting.');
+            res.json({ success: true, data: await deleteHazard(db, id, { reason, reviewer: req.reviewer.username, version }) });
+        }
+        catch (error) { if (['FAKE_REPORT_RETAINED','REPORT_CHANGED'].includes(error.code)) return fail(res, 409, error.message); next(error); }
     });
 }
 module.exports = { installAdminDashboard };

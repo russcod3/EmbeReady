@@ -3,7 +3,7 @@ require('dotenv').config();
 const {VERSION,FACTORS,MAX_SCORE,MODERATE_SCORE,HIGH_SCORE,PLAN_FIELDS,RESPONSE_SCHEMA,levelFor}=require('./contract');
 const modelName=()=>process.env.OLLAMA_MODEL||'qwen3-vl:4b-instruct';
 const transportName=()=> 'ollama';
-const configured=()=> !process.env.AI_PROVIDER||process.env.AI_PROVIDER==='ollama';
+const configured=()=> process.env.EMBEREADY_STORAGE !== 'vercel' && (!process.env.AI_PROVIDER || process.env.AI_PROVIDER === 'ollama');
 const {overall_score,assessed_level,...ollamaFields}=RESPONSE_SCHEMA.properties.assessment.properties;
 const ollamaSchema={...RESPONSE_SCHEMA,properties:{...RESPONSE_SCHEMA.properties,
  assessment:{type:'object',properties:ollamaFields,required:Object.keys(ollamaFields)}}};

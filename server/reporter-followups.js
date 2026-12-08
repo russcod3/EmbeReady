@@ -2,7 +2,7 @@
 
 const express = require('express');
 const { createHash, randomBytes } = require('node:crypto');
-const rateLimit = require('express-rate-limit');
+const rateLimit = require('./rate-limit');
 const { uploadParser, validateImage } = require('./report-uploads');
 const db = require('./db');
 const { fail } = require('./admin-auth');
@@ -23,7 +23,7 @@ function hash(token) {
 publicRouter.use((req, res, next) => {
     res.set('Cache-Control', 'no-store');
     next();
-}, rateLimit({
+}, rateLimit('reporter-followup', {
     windowMs: 15 * 60 * 1000, max: 40, standardHeaders: true, legacyHeaders: false,
     message: { success: false, error: 'Too many requests. Try again in 15 minutes.' }
 }), (req, res, next) => {
@@ -108,18 +108,22 @@ function installReporterFollowups(router, reportDetail) {
     router.put('/reports/:ref/reporter-requests/:id', (req, res) => {
         const report = reportDetail.get(req.params.ref);
         if (!report) return fail(res, 404, 'Report not found.');
+        const id = Number(req.params.id);
+        if (!Number.isInteger(id) || id < 1 || (db.hosted && id > 2147483647)) return fail(res, 404, 'Reply not found.');
         const result = db.prepare(`
             UPDATE reporter_followups SET read_at = COALESCE(read_at, datetime('now'))
             WHERE id = ? AND report_id = ? AND replied_at IS NOT NULL
-        `).run(req.params.id, report.id);
+        `).run(id, report.id);
         if (!result.changes) return fail(res, 404, 'Reply not found.');
         res.json({ success: true, data: list.all(report.id) });
     });
 
     router.get('/reports/:ref/reporter-requests/:id/photo', (req, res) => {
         const report = reportDetail.get(req.params.ref);
+        const id = Number(req.params.id);
+        if (!Number.isInteger(id) || id < 1 || (db.hosted && id > 2147483647)) return fail(res, 404, 'Photo not found.');
         const photo = report && db.prepare('SELECT photo, photo_mime FROM reporter_followups WHERE id = ? AND report_id = ?')
-            .get(req.params.id, report.id);
+            .get(id, report.id);
         if (!photo?.photo) return fail(res, 404, 'Photo not found.');
         res.set('Cross-Origin-Resource-Policy', 'same-origin');
         res.type(photo.photo_mime).send(Buffer.from(photo.photo));

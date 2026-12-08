@@ -1,10 +1,12 @@
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
+const os = require('node:os');
 const crypto = require('node:crypto');
 const { Worker } = require('node:worker_threads');
 const model = require('./photo-detector-model.json');
 const { directory: uploadRoot } = require('./report-uploads');
+const cloudPhotos = require('./vercel-photos');
 const publicRoot = path.resolve(__dirname, '../public');
 let worker, sequence = 0;
 const waiting = new Map();
@@ -22,6 +24,10 @@ function photoFile(url, { userOnly = true } = {}) {
         if (!real.startsWith(fs.realpathSync(root) + path.sep) || !stat.isFile() || stat.size > 5 * 1024 * 1024) return null;
         return real;
     } catch { return null; }
+}
+
+function photoAvailable(url, options) {
+    return Boolean((cloudPhotos.hosted && cloudPhotos.fileName(url)) || photoFile(url, options));
 }
 function available() {
     return model.files.every(file => fs.existsSync(path.resolve(__dirname, '../data/models', model.directory, file.name)));
@@ -71,7 +77,30 @@ async function infer(file) {
 async function scan(db, hazardId, run = infer) {
     const hazard = db.prepare('SELECT id, photo_url FROM hazards WHERE id = ?').get(hazardId);
     const file = photoFile(hazard?.photo_url);
-    if (!file) throw Object.assign(new Error('A supported submitted photo is required for a scan.'), { code: 'PHOTO_UNAVAILABLE' });
+    if (cloudPhotos.hosted && cloudPhotos.fileName(hazard?.photo_url)) {
+        return cloudPhotos.withReportPhoto(hazard.photo_url, async (bytes, name) => {
+            if (!bytes) throw photoUnavailable();
+            const folder = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'embeready-scan-'));
+            const staged = path.join(folder, name);
+            try {
+                await fs.promises.writeFile(staged, bytes, { flag: 'wx', mode: 0o600 });
+                return await scanFile(db, hazard, staged, run);
+            } finally {
+                await fs.promises.unlink(staged).catch(() => {});
+                await fs.promises.rmdir(folder).catch(() => {});
+            }
+        });
+    }
+    if (!file) throw photoUnavailable();
+    return scanFile(db, hazard, file, run);
+}
+
+function photoUnavailable() {
+    return Object.assign(new Error('A supported submitted photo is required for a scan.'), { code: 'PHOTO_UNAVAILABLE' });
+}
+
+async function scanFile(db, hazard, file, run) {
+    const hazardId = hazard.id;
     const hash = crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
     const cached = db.prepare('SELECT * FROM photo_authenticity_scans WHERE hazard_id = ? AND image_hash = ? AND model_revision = ?').get(hazardId, hash, model.revision);
     if (cached) return { ...signal(cached.ai_score), scanned_at: cached.scanned_at, cached: true };
@@ -85,4 +114,4 @@ async function scan(db, hazardId, run = infer) {
         ai_score=excluded.ai_score, scanned_at=datetime('now') RETURNING scanned_at`).get(hazardId, hash, model.revision, result.ai_score);
     return { ...result, scanned_at: saved.scanned_at, cached: false };
 }
-module.exports = { scan, infer, signal, available, photoFile, model };
+module.exports = { scan, infer, signal, available, photoFile, photoAvailable, model };

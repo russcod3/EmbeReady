@@ -8,7 +8,7 @@ const { installDemoQueue, queueOrder, saveWorkflow, workflowDetails } = require(
 const reporterFollowups = require('../reporter-followups');
 const pins = require('../admin-pins');
 const { barangayVerificationContact } = require('../contact-directory');
-const rateLimit = require('express-rate-limit');
+const rateLimit = require('../rate-limit');
 const { sameOrigin } = require('../report-access');
 
 const router = express.Router();
@@ -19,7 +19,7 @@ const pageSize = 20;
 
 installAdminAuth(router);
 router.post('/assessments/batch', sameOrigin,
-    rateLimit({ windowMs: 60000, max: 5, standardHeaders: true, legacyHeaders: false,
+    rateLimit('assessment-batch', { windowMs: 60000, max: 5, standardHeaders: true, legacyHeaders: false,
         message: { success: false, error: 'Too many batch requests. Try again shortly.' } }),
     (req, res) => {
         const ids=req.body?.ids;
@@ -32,7 +32,7 @@ router.post('/assessments/batch', sameOrigin,
         res.status(202).json({success:true,data:{accepted,results}});
     });
 router.post('/assessments/:id/try', sameOrigin,
-    rateLimit({ windowMs: 60000, max: 20, standardHeaders: true, legacyHeaders: false,
+    rateLimit('assessment-individual', { windowMs: 60000, max: 20, standardHeaders: true, legacyHeaders: false,
         message: { success: false, error: 'Too many assessment requests. Try again shortly.' } }),
     (req, res) => {
         const id = Number(req.params.id);
@@ -58,7 +58,7 @@ router.post('/assessments/:id/try', sameOrigin,
         res.status(status).json({ success: false, error, code: requested.code, data: requested });
     });
 router.post('/assessments/retry', sameOrigin,
-    rateLimit({ windowMs: 60000, max: 5, standardHeaders: true, legacyHeaders: false }),
+    rateLimit('assessment-retry', { windowMs: 60000, max: 5, standardHeaders: true, legacyHeaders: false }),
     (req, res) => {
         if (!req.reviewer.supervisor) return fail(res, 403, 'A supervisor account is required to retry all reports.');
         const retried = assessments.retryFailed({ admin: true });
@@ -94,7 +94,7 @@ const summaryFields = `
     COALESCE(v.decision, 'pending') AS decision, e.reason, f.assignee, f.due_on,
     original.ref_number AS duplicate_ref, (demo.hazard_id IS NOT NULL) AS is_training,
     ${attentionPriority} AS attention_priority, ${attentionSince} AS attention_since, ${unreadAt} AS unread_at,
-    COALESCE(${isOverdue}, 0) AS is_overdue
+    CASE WHEN ${isOverdue} THEN 1 ELSE 0 END AS is_overdue
 `;
 
 router.get('/reports', (req, res) => {
@@ -109,7 +109,7 @@ router.get('/reports', (req, res) => {
     }
 
     const training = Number(source === 'demo');
-    const sourceFilter = 'AND (demo.hazard_id IS NOT NULL) = ?';
+    const sourceFilter = 'AND (CASE WHEN demo.hazard_id IS NOT NULL THEN 1 ELSE 0 END) = ?';
     const priorityExpression = followup === 'attention' ? attentionPriority : regularPriority;
     const sinceExpression = followup === 'attention' ? attentionSince : "''";
     const order = followup === 'attention' ? `${attentionPriority}, ${attentionSince}, r.id DESC` : queueOrder;
@@ -145,7 +145,7 @@ router.get('/reports', (req, res) => {
                 SELECT r.id, r.ref_number, ${priorityExpression} AS priority, ${sinceExpression} AS queued_since,
                     ROW_NUMBER() OVER (ORDER BY ${order}) AS row_number_in_queue
                 ${reports} ${filters}
-            ) WHERE priority > ? OR (priority = ? AND (queued_since > ? OR (queued_since = ? AND id < ?)))
+            ) AS queue WHERE priority > ? OR (priority = ? AND (queued_since > ? OR (queued_since = ? AND id < ?)))
             ORDER BY row_number_in_queue LIMIT 1
         `).get(...params, priority, priority, since, since, current.id);
         if (candidate) {
@@ -175,7 +175,7 @@ const reportDetail = db.prepare(`
 const nearbyReports = db.prepare(`
     SELECT ${summaryFields}, h.lat, h.lng
     ${reports}
-    AND r.id <> ? AND (demo.hazard_id IS NOT NULL) = ? AND h.lat BETWEEN ? AND ? AND h.lng BETWEEN ? AND ?
+    AND r.id <> ? AND (CASE WHEN demo.hazard_id IS NOT NULL THEN 1 ELSE 0 END) = ? AND h.lat BETWEEN ? AND ? AND h.lng BETWEEN ? AND ?
     AND (h.lat - ?) * (h.lat - ?) + (h.lng - ?) * (h.lng - ?) * ? <= ?
     ORDER BY (h.lat - ?) * (h.lat - ?) + (h.lng - ?) * (h.lng - ?) * ?, r.id DESC
     LIMIT 5
@@ -235,7 +235,7 @@ router.get('/operations', (req, res) => {
         FROM (
             SELECT r.created_at, (SELECT MIN(reviewed_at) FROM report_review_history WHERE report_id = r.id) AS first_review
             ${reports} AND demo.hazard_id IS NULL AND r.created_at >= datetime('now', '-7 days')
-        )
+        ) AS weekly_reports
     `).get();
     res.json({ success: true, data: { ...current, ...weekly } });
 });

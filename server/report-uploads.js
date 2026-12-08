@@ -6,6 +6,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { randomBytes } = require('node:crypto');
 const limits = require('./security-config');
+const cloudPhotos = require('./vercel-photos');
 const directory = path.resolve(process.env.REPORT_UPLOAD_DIR || path.join(__dirname, '../public/uploads/user'));
 const types = { 'image/jpeg': ['jpeg', '.jpg'], 'image/png': ['png', '.png'], 'image/webp': ['webp', '.webp'] };
 let validating = 0;
@@ -63,6 +64,7 @@ async function validateImage(file) {
 async function saveImage(file) {
     if (!file) return null;
     const filename = `report-${randomBytes(16).toString('hex')}${types[file.mimetype][1]}`;
+    if (cloudPhotos.hosted) return cloudPhotos.save(file, filename);
     await fs.mkdir(directory, { recursive: true });
     const destination = path.join(directory, filename);
     try {
@@ -76,7 +78,13 @@ async function saveImage(file) {
 }
 
 async function removeImage(file) {
-    if (file) await fs.unlink(file.path).catch(error => { if (error.code !== 'ENOENT') console.error('[upload cleanup]', error.code); });
+    if (!file) return;
+    try {
+        if (file.pathname) await cloudPhotos.remove(file.url);
+        else await fs.unlink(file.path);
+    } catch (error) {
+        if (error.code !== 'ENOENT') console.error('[upload cleanup]', error.code || error.name);
+    }
 }
 
 module.exports = { directory, uploadParser, validateImage, saveImage, removeImage };

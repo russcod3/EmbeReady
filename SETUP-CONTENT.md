@@ -69,3 +69,19 @@ The report starts with Live fire, High, Moderate or Low. Non-live reports then c
 Run `npm test`. Tests use a temporary database and mocked Gemini responses; they do not spend API credits or insert pins in the main database. They cover zero Gemini calls on page load, preservation of genuine saved Gemini results, prepared mock scores, new-report processing, failures and exact coordinate preservation.
 
 The original database/pin snapshot is under `data/backups/assessment-refactor-20261109/`; the later 37-pin snapshot is under `data/backups/new-key-20261109/`. These local recovery files and UI screenshots under `data/qa/` are excluded from Git.
+# Deploying on Vercel
+
+Vercel runs Express in Singapore and serves the frontend from `public`. Local `npm start` continues to use SQLite and the local upload directory. Hosting on Vercel requires connected Neon Postgres and private Vercel Blob storage.
+
+1. For the first preview, use an empty Neon preview branch and set `EMBEREADY_BLOB_PREFIX` to a preview-specific name. Set `ADMIN_PASSWORD` in Vercel and supply a separate preview password. Keep Neon and Blob secrets in their server-side environment settings.
+2. Make a consistent SQLite backup and a copy of its report uploads. For a shareable preview, use sample data. Set `EMBEREADY_IMPORT_DATABASE_URL` to the intended empty Postgres database. With `BLOB_READ_WRITE_TOKEN` and the matching `EMBEREADY_BLOB_PREFIX` in the same environment, run the import.
+
+   ```powershell
+   npm run migrate:vercel -- "<path to SQLite backup>" "<path to copied report photos>"
+   ```
+
+   The import opens SQLite read-only, preserves existing IDs and report history, and refuses to replace application records already in the destination. A failed database import rolls back. If the import already uploaded a photo, a retry verifies its bytes before reusing it. Deploys do not run the import automatically.
+3. Verify `/api/health`, hazard pins, admin login, reporting with a photo, and private follow-up in Preview. Redeploy the same Preview branch and check the test report and photo again. Use the same preview database and Blob prefix for that check.
+4. When the preview passes, back up the latest source state before importing to the intended production database. Set a distinct production Blob prefix. Use the production database and prefix together when promoting the app.
+
+Saved assessments are available on Vercel. New Ollama assessments still run through the local Node server. Running them from Vercel needs an Ollama service and a way to keep queued work running across function instances.

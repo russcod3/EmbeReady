@@ -1,8 +1,8 @@
 'use strict';
 
-const { createHash, randomBytes, scrypt, timingSafeEqual } = require('node:crypto');
+const { createHash, createHmac, randomBytes, scrypt, timingSafeEqual } = require('node:crypto');
 const { promisify } = require('node:util');
-const rateLimit = require('express-rate-limit');
+const rateLimit = require('./rate-limit');
 const db = require('./db');
 
 const deriveKey = promisify(scrypt);
@@ -21,6 +21,42 @@ const accountByName = db.prepare('SELECT username, password_hash FROM reviewer_a
 
 function digest(value) {
     return createHash('sha256').update(value).digest();
+}
+
+function sessionKey(token) {
+    return sharedDigest ? createHmac('sha256', sharedDigest).update(token).digest('hex') : digest(token).toString('hex');
+}
+
+function storeSession(token, reviewer, now) {
+    const expiry = now + sessionLifetime;
+    if (db.hosted) {
+        db.runTransaction(() => {
+            db.prepare('DELETE FROM admin_sessions WHERE expires_at <= ?').run(now);
+            db.prepare('DELETE FROM admin_sessions WHERE token_hash IN (SELECT token_hash FROM admin_sessions ORDER BY expires_at DESC OFFSET 999)').run();
+            db.prepare('INSERT INTO admin_sessions(token_hash,username,is_owner,expires_at) VALUES(?,?,?,?)')
+                .run(sessionKey(token), reviewer.username, Number(reviewer.owner), expiry);
+        });
+        return;
+    }
+    for (const [key, session] of sessions) {
+        if (session.expiry <= now) sessions.delete(key);
+    }
+    if (sessions.size >= 1000) sessions.delete(sessions.keys().next().value);
+    sessions.set(token, { reviewer, expiry });
+}
+
+function getSession(token) {
+    if (!db.hosted) return sessions.get(token);
+    if (!token) return null;
+    const row = db.prepare('SELECT username,is_owner,expires_at FROM admin_sessions WHERE token_hash=?')
+        .get(sessionKey(token));
+    return row && { reviewer: { username: row.username, owner: Boolean(row.is_owner) }, expiry: row.expires_at };
+}
+
+function removeSession(token) {
+    if (!token) return;
+    if (db.hosted) db.prepare('DELETE FROM admin_sessions WHERE token_hash=?').run(sessionKey(token));
+    else sessions.delete(token);
 }
 
 function fail(res, status, error) {
@@ -53,7 +89,7 @@ function installAdminAuth(router) {
         next();
     });
 
-    router.post('/login', rateLimit({
+    router.post('/login', rateLimit('admin-login', {
         windowMs: 15 * 60 * 1000,
         max: 10,
         standardHeaders: true,
@@ -88,12 +124,8 @@ function installAdminAuth(router) {
             if (!reviewer) return fail(res, 401, 'Incorrect username or password.');
 
             const now = Date.now();
-            for (const [token, session] of sessions) {
-                if (session.expiry <= now) sessions.delete(token);
-            }
-            if (sessions.size >= 1000) sessions.delete(sessions.keys().next().value);
             const token = randomBytes(32).toString('hex');
-            sessions.set(token, { reviewer, expiry: now + sessionLifetime });
+            storeSession(token, reviewer, now);
             res.cookie('embeready_admin', token, { ...cookieOptions(req), maxAge: sessionLifetime });
             res.json({ success: true, reviewer });
         } catch (err) {
@@ -103,10 +135,10 @@ function installAdminAuth(router) {
 
     router.use((req, res, next) => {
         const token = /(?:^|;\s*)embeready_admin=([a-f0-9]{64})(?:;|$)/.exec(req.headers.cookie || '')?.[1];
-        const session = sessions.get(token);
+        const session = getSession(token);
         const access = session && !session.reviewer.owner ? accountEnabled.get(session.reviewer.username) : null;
         if (!session || session.expiry <= Date.now() || (!session.reviewer.owner && !access?.enabled)) {
-            sessions.delete(token);
+            removeSession(token);
             return fail(res, 401, 'Sign in to review reports.');
         }
         req.adminToken = token;
@@ -115,7 +147,7 @@ function installAdminAuth(router) {
     });
 
     router.post('/logout', (req, res) => {
-        sessions.delete(req.adminToken);
+        removeSession(req.adminToken);
         res.clearCookie('embeready_admin', cookieOptions(req));
         res.json({ success: true });
     });
@@ -180,7 +212,8 @@ function installAdminAuth(router) {
         }, { immediate: true });
         if (result) return fail(res, ...result);
         if (enabled === false) {
-            for (const [token, session] of sessions) {
+            if (db.hosted) db.prepare('DELETE FROM admin_sessions WHERE username=? AND is_owner=0').run(username);
+            else for (const [token, session] of sessions) {
                 if (session.reviewer.username === username) sessions.delete(token);
             }
         }

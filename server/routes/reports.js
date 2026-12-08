@@ -2,16 +2,17 @@
 
 const express   = require('express');
 const crypto    = require('crypto');
-const rateLimit = require('express-rate-limit');
+const rateLimit = require('../rate-limit');
 const db        = require('../db');
 const assessments = require('../assessment-service');
 const { validateReport } = require('../report-validation');
 const { createAccess, saveAccess, setAccessCookie, sameOrigin, requireReportOwner } = require('../report-access');
 const { uploadParser, validateImage, saveImage, removeImage } = require('../report-uploads');
+const cloudPhotos = require('../vercel-photos');
 const router    = express.Router();
 const asyncRoute = handler => (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);
 
-const reportLimiter = rateLimit({
+const reportLimiter = rateLimit('report-submission', {
     windowMs: parseInt(process.env.RATE_LIMIT_WINDOW_MS || '900000', 10),
     max:      parseInt(process.env.RATE_LIMIT_MAX       || '5',      10),
     standardHeaders: true,
@@ -32,6 +33,21 @@ function generateRef() {
 function hashIP(ip) {
     return crypto.createHash('sha256').update(ip || 'unknown').digest('hex').slice(0, 16);
 }
+
+router.post('/photo-upload', sameOrigin, rateLimit('report-photo', {
+    windowMs: 900000, max: 8, standardHeaders: true, legacyHeaders: false
+}), asyncRoute(async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    if (!db.hosted) return res.json({ success: true, direct: false });
+    if (!req.is('application/json')) return res.status(415).json({ success: false, error: 'Send an application/json request.' });
+    try {
+        const data = await cloudPhotos.issueUpload(db, req.body?.type, req.body?.size);
+        res.json({ success: true, direct: true, ...data });
+    } catch (error) {
+        if (!error.status) throw error;
+        res.status(error.status).json({ success: false, error: error.message });
+    }
+}));
 
 router.post('/', sameOrigin, reportLimiter, uploadParser(), asyncRoute(async (req, res, next) => {
     res.set('Cache-Control', 'no-store');
@@ -58,11 +74,16 @@ router.post('/', sameOrigin, reportLimiter, uploadParser(), asyncRoute(async (re
 
     // Validation and image decoding finish before any upload is written to disk.
     let savedPhoto, access;
+    const ticket = req.body.photo_ticket;
     try {
         access = createAccess(req);
-        await validateImage(req.file);
+        if (ticket && (!db.hosted || req.file)) {
+            return res.status(400).json({ success: false, errors: ['Submit one report photo.'] });
+        }
+        const file = ticket ? await cloudPhotos.readUpload(db, ticket) : req.file;
+        await validateImage(file);
         if (req.aborted || res.destroyed) return;
-        savedPhoto = await saveImage(req.file);
+        savedPhoto = await saveImage(file);
     } catch (error) {
         if (error.status) {
             if (error.status === 503) res.set('Retry-After', '5');
@@ -90,6 +111,7 @@ router.post('/', sameOrigin, reportLimiter, uploadParser(), asyncRoute(async (re
     }
 
         db.runTransaction(() => {
+            if (ticket) cloudPhotos.consumeUpload(db, ticket);
             const result = db.prepare(`
                 INSERT INTO hazards
                     (ref_code, title, barangay_id, category, risk_level, status,
@@ -112,7 +134,15 @@ router.post('/', sameOrigin, reportLimiter, uploadParser(), asyncRoute(async (re
         });
     } catch (err) {
         console.error('[POST /api/reports] DB insert failed:', err);
-        await removeImage(savedPhoto);
+        // If a hosted commit was interrupted, keep the photo unless the database confirms it is unused.
+        try {
+            if (!savedPhoto?.pathname || !db.prepare('SELECT 1 FROM hazards WHERE photo_url=?').get(savedPhoto.url)) {
+                await removeImage(savedPhoto);
+            }
+        } catch (cleanupError) {
+            console.warn('[upload cleanup deferred]', cleanupError.code || cleanupError.name);
+        }
+        if (err.status === 409) return res.status(409).json({ success: false, errors: [err.message] });
         return res.status(500).json({ success: false, error: 'Database error. Please try again.' });
     }
 
@@ -142,7 +172,7 @@ router.post('/', sameOrigin, reportLimiter, uploadParser(), asyncRoute(async (re
 router.post('/:ref/action', sameOrigin, (req, res, next) => {
     if (!req.is('application/json')) return res.status(415).json({ success: false, error: 'Send an application/json request.' });
     next();
-}, rateLimit({ windowMs: 60000, max: 30, standardHeaders: true, legacyHeaders: false }), requireReportOwner, (req, res) => {
+}, rateLimit('report-action', { windowMs: 60000, max: 30, standardHeaders: true, legacyHeaders: false }), requireReportOwner, (req, res) => {
     const { ref } = req.params;
     const { action } = req.body || {};
     if (!['bfp','barangay','none'].includes(action)) {
