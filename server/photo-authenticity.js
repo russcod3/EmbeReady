@@ -4,17 +4,18 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { Worker } = require('node:worker_threads');
 const model = require('./photo-detector-model.json');
+const { directory: uploadRoot } = require('./report-uploads');
 const publicRoot = path.resolve(__dirname, '../public');
-const uploadRoot = path.join(publicRoot, 'uploads/user');
 let worker, sequence = 0;
 const waiting = new Map();
 let queue = Promise.resolve();
 let queued = 0;
 
 function photoFile(url, { userOnly = true } = {}) {
-    if (typeof url !== 'string' || !(userOnly ? url.startsWith('/uploads/user/') : /^\/uploads\/(user|seed)\//.test(url))) return null;
-    const root = userOnly ? uploadRoot : path.join(publicRoot, 'uploads');
-    const file = path.resolve(publicRoot, '.' + url);
+    const match = typeof url === 'string' && /^\/uploads\/(user|seed)\/(.+)$/.exec(url);
+    if (!match || (userOnly && match[1] !== 'user')) return null;
+    const root = match[1] === 'user' ? uploadRoot : path.join(publicRoot, 'uploads/seed');
+    const file = path.resolve(root, match[2]);
     if (!file.startsWith(root + path.sep) || !/\.(png|jpe?g|webp)$/i.test(file)) return null;
     try {
         const real = fs.realpathSync(file), stat = fs.statSync(real);

@@ -6,7 +6,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { randomBytes } = require('node:crypto');
 const limits = require('./security-config');
-const directory = process.env.REPORT_UPLOAD_DIR || path.join(__dirname, '../public/uploads/user');
+const directory = path.resolve(process.env.REPORT_UPLOAD_DIR || path.join(__dirname, '../public/uploads/user'));
 const types = { 'image/jpeg': ['jpeg', '.jpg'], 'image/png': ['png', '.png'], 'image/webp': ['webp', '.webp'] };
 let validating = 0;
 
@@ -79,4 +79,4 @@ async function removeImage(file) {
     if (file) await fs.unlink(file.path).catch(error => { if (error.code !== 'ENOENT') console.error('[upload cleanup]', error.code); });
 }
 
-module.exports = { uploadParser, validateImage, saveImage, removeImage };
+module.exports = { directory, uploadParser, validateImage, saveImage, removeImage };

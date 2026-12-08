@@ -49,6 +49,15 @@ app.get('/report-follow-up', (req, res) => {
     res.sendFile(path.join(__dirname, 'views', 'report-follow-up.html'));
 });
 
+if (process.env.REPORT_UPLOAD_DIR) {
+    const { photoFile } = require('./photo-authenticity');
+    app.get('/uploads/user/:name', (req, res) => {
+        const file = photoFile('/uploads/user/' + req.params.name);
+        if (!file) return res.sendStatus(404);
+        res.sendFile(file);
+    });
+}
+
 app.use(express.static(path.join(__dirname, '..', 'public')));
 
 app.use('/api/hazards',  hazardRoutes);

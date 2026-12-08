@@ -10,6 +10,7 @@ const installSaved=require('./install-saved-assessments');
 const security=require('./security-config');
 const limits=require('./assessment-limits');
 const {assessmentDirectory}=require('./hazard-directory');
+const {photoFile}=require('./photo-authenticity');
 const pending=[];
 const inFlight=new Set();
 let working=0;
@@ -56,13 +57,10 @@ function buildInput(id) {
   scenario:hazard.is_demo?'fictional_demo':'community_report',evidence,guidance_context:assessmentDirectory(hazard)};
  // Only actual uploaded files become visual evidence; placeholder URLs are never images.
  let imageHash=null;
- if(hazard.photo_url?.startsWith('/uploads/user/')){
-  const root=path.resolve(__dirname,'../public/uploads/user');
-  const file=path.resolve(__dirname,'../public','.'+hazard.photo_url);
-  if(file.startsWith(root+path.sep)&&fs.existsSync(file)&&fs.statSync(file).size<=5*1024*1024){
-   const bytes=fs.readFileSync(file),ext=path.extname(file).toLowerCase(),mime={'.jpg':'image/jpeg','.jpeg':'image/jpeg','.png':'image/png','.webp':'image/webp'}[ext];
-   if(mime){context.image={mimeType:mime,data:bytes.toString('base64')};imageHash=crypto.createHash('sha256').update(bytes).digest('hex');context.evidence.push({id:'report.photo',source:'community_photo',text:'The attached image is available for visual assessment. Hidden conditions remain unknown.'});}
-  }
+ const file=photoFile(hazard.photo_url);
+ if(file){
+  const bytes=fs.readFileSync(file),ext=path.extname(file).toLowerCase(),mime={'.jpg':'image/jpeg','.jpeg':'image/jpeg','.png':'image/png','.webp':'image/webp'}[ext];
+  if(mime){context.image={mimeType:mime,data:bytes.toString('base64')};imageHash=crypto.createHash('sha256').update(bytes).digest('hex');context.evidence.push({id:'report.photo',source:'community_photo',text:'The attached image is available for visual assessment. Hidden conditions remain unknown.'});}
  }
  const snapshot={...context,image:undefined,image_hash:imageHash,barangay:hazard.barangay_name,lat:hazard.lat,lng:hazard.lng,rubric:VERSION,model:ai.modelName(),api:ai.transportName()};
  const hash=crypto.createHash('sha256').update(JSON.stringify(snapshot)).digest('hex');
