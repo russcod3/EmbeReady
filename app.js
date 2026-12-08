@@ -33,7 +33,7 @@ app.use((req, res, next) => {
         "style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com",
         "font-src 'self' https://fonts.gstatic.com",
         "img-src 'self' data: blob: https://tiles.openfreemap.org https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://unpkg.com https://*.basemaps.cartocdn.com https://basemaps.cartocdn.com https://*.private.blob.vercel-storage.com",
-        "connect-src 'self' https://tiles.openfreemap.org https://nominatim.openstreetmap.org https://is-on-water.balbona.me https://blob.vercel-storage.com",
+        "connect-src 'self' https://tiles.openfreemap.org https://nominatim.openstreetmap.org https://is-on-water.balbona.me https://vercel.com/api/blob/",
         "worker-src 'self'",
         "frame-ancestors 'none'"
     ].join('; '));
