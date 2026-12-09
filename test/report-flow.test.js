@@ -45,11 +45,12 @@ test('starting with live fire cannot unlock later hazard fields when changing th
 });
 
 function reportFixture({defer=false}={}) {
-    const nodes=new Map(),frames=[],callbacks=[];
+    const nodes=new Map(),frames=[],callbacks=[],centers=[];
+    let finishExit;
     const get=id=>{
         if(!nodes.has(id))nodes.set(id,{...element(),id,value:'',disabled:false,open:false,files:[],
             clientWidth:336,clientHeight:220,selectedOptions:[{textContent:'Faulty wiring'}],
-            querySelectorAll:()=>[],after(){},focus(){},scrollIntoView(){},showModal(){this.open=true;}});
+            querySelectorAll:()=>[],after(){},focus(){},scrollIntoView(){},showModal(){this.open=true;},close(){this.open=false;}});
         return nodes.get(id);
     };
     const questions=basic.slice(0,-1).map(step=>{
@@ -61,19 +62,26 @@ function reportFixture({defer=false}={}) {
     get('report-section').querySelectorAll=()=>questions;
     get('report-section').querySelector=()=>get('report-footer');
     get('report-type').value='hazard';
-    let maps=0,invalidations=0;
+    let maps=0,invalidations=0,pinLocation;
     const strings={flow:{levels:{heavy:'High risk',live_fire:'Live fire'},chooseRisk:'Choose',question:'Question',liveTitle:'Live',hazardTitle:'Hazard',
         selectedBarangay:name=>name,continue:'Continue',skip:'Skip',skipped:'Skipped',optional:'optional',submit:'Submit',alert:'Alert',pin:'Pin',photoSizeError:'Photo too large',photoTypeError:'Invalid photo type'}};
-    const loaded=loadFrontend('public/js/report.js', ['_steps','updateReportProgress','advanceReport','chooseRisk','refreshMiniMap','openReportPanel','stepReady'], {
+    const loaded=loadFrontend('public/js/report.js', ['_steps','updateReportProgress','advanceReport','chooseRisk','refreshMiniMap','openReportPanel','closeReportPanel','handleReportViewportChange','stepReady'], {
         document:{getElementById:get},S:strings,...stepModule,
         changeReportLayout:(dialog,change)=>change(),afterReportMotion:(dialog,callback)=>defer?callbacks.push(callback):callback(),
-        cancelReportMotion(){},enterReportDialog(){},
+        cancelReportMotion(){finishExit=undefined;},enterReportDialog(){},
+        exitReportDialog(dialog,finish){finishExit=finish;},
         requestAnimationFrame:callback=>{frames.push(callback);return frames.length;},
-        initReportMiniMap:()=>{maps++;return {invalidate:()=>invalidations++};},
+        initReportMiniMap:(_id, onLocationChange)=>{
+            maps++;
+            pinLocation=onLocationChange;
+            return {invalidate:()=>invalidations++,centerOn:(lat,lng)=>centers.push([lat,lng])};
+        },
         window:{matchMedia:()=>({matches:true})}
     });
-    vm.runInContext("_barangays=[{id:1,name:'Test barangay'}]",loaded.context);
-    return {...loaded,get,questions,frames,callbacks,maps:()=>maps,invalidations:()=>invalidations,
+    vm.runInContext("_barangays=[{id:1,name:'Test barangay',center_lat:13.755,center_lng:121.055},{id:2,name:'Second barangay',center_lat:13.78,center_lng:121.07}]",loaded.context);
+    return {...loaded,get,questions,frames,callbacks,centers,maps:()=>maps,invalidations:()=>invalidations,
+        finishExit:()=>finishExit?.(),
+        placePin:(lat,lng)=>pinLocation(lat,lng),
         open:()=>questions.filter(node=>!node.hidden&&node.open).map(node=>node.dataset.reportStep)};
 }
 
@@ -103,6 +111,8 @@ test('hazard questions open individually and an explicit listed barangay is requ
     assert.equal(f.get('report-submit-btn').disabled,true);
     f.get('report-barangay').value='999';api.advanceReport();expect('barangay');
     f.get('report-barangay').value='1';api.advanceReport();expect('location');
+    f.frames.shift()();
+    assert.deepEqual(f.centers,[[13.755,121.055]]);
     assert.equal(f.get('report-submit-btn').disabled,true);
     vm.runInContext('_pinConfirmed=true',f.context);
     f.get('report-lat').value='13.75';f.get('report-lng').value='121.05';api.advanceReport();expect('photo');
@@ -130,12 +140,20 @@ test('a field finishes collapsing before the next field is unlocked, and repeate
     assert.equal(f.get('report-ignition_sources-step').hidden,true);
 });
 
-test('closing during a collapse resumes at exactly the next field when reopened', () => {
+test('closing after category selection survives a viewport resize and preserves the draft', () => {
     const f=reportFixture({defer:true}),api=f.exports;
     api.chooseRisk('heavy');f.get('report-category').value='faulty_wiring';api.advanceReport();
-    f.get('report-section').open=false;f.callbacks.shift()();
+    const panel=f.get('report-section');
+    api.closeReportPanel();
+    assert.equal(panel.dataset.closing,'true');
+    api.handleReportViewportChange();
+    f.callbacks.shift()();
+    f.finishExit();
+    assert.equal(panel.open,false);
+    assert.equal(panel.dataset.closing,undefined);
     api.openReportPanel();
     assert.deepEqual(f.open(),['title']);
+    assert.equal(f.get('report-category').value,'faulty_wiring');
     assert.equal(f.get('report-ignition_sources-step').hidden,true);
 });
 
@@ -198,9 +216,32 @@ test('the mini-map stays lazy, coalesces refreshes and ignores unchanged dimensi
     f.get('report-barangay').value='1';api.advanceReport();api.refreshMiniMap();api.refreshMiniMap();
     assert.equal(f.maps(),0);assert.equal(f.frames.length,1);
     f.frames.shift()();assert.equal(f.maps(),1);assert.equal(f.invalidations(),1);
+    assert.deepEqual(f.centers,[[13.755,121.055]]);
+    assert.equal(f.get('report-lat').value,'');
+    assert.equal(f.get('report-lng').value,'');
     api.refreshMiniMap();f.frames.shift()();assert.equal(f.invalidations(),1);
     f.get('report-minimap').clientWidth=300;api.refreshMiniMap();f.frames.shift()();assert.equal(f.invalidations(),2);
+    assert.equal(f.centers.length,1,'layout refreshes should preserve the user’s map view');
     f.get('report-section').open=false;api.refreshMiniMap();assert.equal(f.frames.length,0);
+});
+
+test('changing the barangay refocuses the map while preserving an explicitly placed pin', () => {
+    const f=reportFixture(),api=f.exports;
+    api.chooseRisk('live_fire');
+    f.get('report-barangay').value='1';
+    api.advanceReport();
+    f.frames.shift()();
+    f.placePin(13.756,121.056);
+
+    api._steps.visit('barangay');
+    api.updateReportProgress();
+    f.get('report-barangay').value='2';
+    api.advanceReport();
+    f.frames.shift()();
+
+    assert.deepEqual(f.centers,[[13.755,121.055],[13.78,121.07]]);
+    assert.equal(f.get('report-lat').value,'13.756000');
+    assert.equal(f.get('report-lng').value,'121.056000');
 });
 
 function motionFixture(reduce=false) {

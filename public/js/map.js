@@ -5,6 +5,7 @@ import S, { getLanguage } from '../strings.js';
 
 const BATANGAS_CENTER = [13.7565, 121.0583];
 const DEFAULT_ZOOM = 14;
+const LOCATION_ZOOM = 16;
 const MAX_MAP_ZOOM = 22;
 
 let _map = null;
@@ -153,7 +154,7 @@ export function renderHazards(hazardsList = []) {
     return { total: hazardsList.length, active: activeCount };
 }
 
-export function flyTo(lat, lng, zoom = 16) {
+export function flyTo(lat, lng, zoom = LOCATION_ZOOM) {
     if (!_map) return;
     _map.flyTo([lat, lng], zoom, {
         duration: 1.2,
@@ -192,7 +193,7 @@ export function highlightLocation(lat, lng, label = '') {
         }).openTooltip();
     }
 
-    flyTo(lat, lng, 16);
+    flyTo(lat, lng);
 }
 
 export function clearSearchMarker() {
@@ -302,7 +303,9 @@ export function initReportMiniMap(containerId = 'report-minimap', onLocationChan
             }
         },
         clear: () => { if (_miniMap.hasLayer(_miniPin)) _miniMap.removeLayer(_miniPin); },
-        centerOn: (lat,lng) => _miniMap.panTo([lat,lng]),
+        centerOn: (lat, lng) => _miniMap.flyTo([lat, lng], LOCATION_ZOOM, {
+            duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1.2
+        }),
         setLatLng: (lat, lng) => {
             if (_miniPin && _miniMap) {
                         if (!_miniMap.hasLayer(_miniPin)) _miniPin.addTo(_miniMap);
