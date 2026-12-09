@@ -2,7 +2,7 @@
 const active = new WeakMap();
 const defaultDuration = 380;
 const easing = 'cubic-bezier(.16,1,.3,1)';
-const anchors = '.report-dialog-header,#report-intro,#form-errors,#report-risk-label,#report-risk-dropdown,#report-live-note,[data-report-step],.report-submit-area';
+const anchors = '#report-intro,#form-errors,#report-risk-label,#report-risk-dropdown,#report-live-note,[data-report-step],.report-submit-area';
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Matching easing for the surface and its inverse avoids per-frame layout work.
 const progress = Array.from({length:33}, (_, index) => {
