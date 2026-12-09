@@ -48,7 +48,7 @@ class CityMap {
     }
     flyTo(coords, zoom, options = {}) {
         this.native.flyTo({center:[coords[1],coords[0]], zoom:zoom-1,
-            duration:(options.duration || 1.2)*1000}); return this;
+            duration:(options.duration ?? 1.2)*1000}); return this;
     }
     panTo(coords) { this.native.panTo([coords[1],coords[0]]); return this; }
     invalidateSize() { this.native.resize(); return this; }

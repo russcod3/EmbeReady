@@ -88,7 +88,8 @@
 #report-section .report-eyebrow{font-size:9px;letter-spacing:.9px;margin-bottom:8px;}
 #report-section .report-sub{margin:8px 0 26px;font-size:12px;line-height:1.6;color:#858892;}
 #report-section .report-dialog-header{gap:8px;}
-#report-section .dialog-close{width:28px;height:28px;flex-basis:28px;background:transparent;color:#93969f;font-size:21px;}
+#report-section .dialog-close{width:44px;height:44px;flex-basis:44px;background:transparent;color:#93969f;font-size:21px;}
+#report-section .dialog-close:focus-visible{outline:2px solid #0969da;outline-offset:-2px;}
 #report-section .form-label{font-size:11px;line-height:1.5;color:#4d5058;}
 #report-section .report-field{margin-bottom:16px;gap:7px;}
 #report-section .liquid-select{border-radius:13px;border:1px solid transparent;background:var(--report-field);box-shadow:none;overflow:hidden;}
@@ -128,9 +129,9 @@ body:has(#report-section[open],#report-modal[open]) #map *{animation-play-state:
 @media(prefers-reduced-motion:reduce){#report-section::backdrop,#report-modal::backdrop{animation:none;}}
 
 :is(#report-section,#report-modal)[data-report-motion]{--report-field:#f2f3f6;--text-primary:#202124;--text-secondary:#46515d;--text-muted:#626a77;--text-on-light:#202124;--text-on-light-2:#46515d;--risk-heavy-bg:#fee2e2;--risk-heavy-ink:#a51d29;background:#fff;color:#202124;--font-body:var(--font-report);--font-display:var(--font-report);--font-mono:var(--font-report);font-family:var(--font-report);box-shadow:0 18px 36px -12px #27334824;}
-#report-section[data-report-motion]{width:min(380px,calc(100% - 28px));border-radius:20px;}
+#report-section[data-report-motion]{width:min(380px,calc(100% - 28px));border-radius:20px;scroll-padding-top:64px;}
 #report-section[data-report-motion] .report-section-inner{padding:24px;}
-#report-section[data-report-motion] .report-dialog-header{background:#fff;}
+#report-section[data-report-motion] .report-dialog-header{position:sticky;top:0;z-index:2;align-items:center;background:#fff;}
 :is(#report-section,#report-modal)[data-report-motion] :is(button,input,select,textarea,h2,h3,label){font-family:inherit;}
 :is(#report-section,#report-modal)[data-report-motion] :is(.report-heading,.modal-title){color:#202124;font-weight:600;font-size:19px;letter-spacing:-.35px;}
 #report-section[data-report-motion] :is(.form-label,.report-step summary,.liquid-trigger,.liquid-options strong){color:#292c32;}

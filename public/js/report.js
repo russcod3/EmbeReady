@@ -12,6 +12,7 @@ import { createReportSteps } from './report-steps.js';
 let _formEl, _modalEl, _miniMapCtrl, _onReportSuccess;
 let _barangays = [], _contacts = [], _pinConfirmed = false;
 let _miniMapFrame = 0, _miniMapSize = '';
+let _miniMapBarangayId = null;
 const _steps = createReportSteps();
 let _riskExpanded = false, _transitioning = false, _pendingTransition = null;
 const STEP_INPUTS = {
@@ -23,6 +24,7 @@ const CUSTOM_FACTOR_STEPS = FACTOR_STEPS.filter(step=>step!=='proximity_to_peopl
 for (const step of FACTOR_STEPS) STEP_INPUTS[step] = 'report-' + step;
 const el = id => document.getElementById(id);
 const isLive = () => el('report-type').value === 'live_fire';
+const selectedBarangay = () => _barangays.find(barangay => String(barangay.id) === el('report-barangay').value);
 const inBounds = (lat,lng) => Number.isFinite(lat) && Number.isFinite(lng) && lat>=13.60 && lat<=13.85 && lng>=120.93 && lng<=121.14;
 
 export function initReportForm(onReportSuccess) {
@@ -39,7 +41,11 @@ export function initReportForm(onReportSuccess) {
     _modalEl.querySelector('.modal-close-btn').addEventListener('click',closeModal);
     el('modal-action-done').addEventListener('click',closeModal);
     _modalEl.addEventListener('close',()=>{cancelReportMotion(_modalEl);_modalEl.classList.remove('is-visible');delete _modalEl.dataset.closing;});
-    el('report-section').addEventListener('close',()=>{cancelReportMotion(el('report-section'));el('report-section').classList.remove('is-open');delete el('report-section').dataset.closing;});
+    el('report-section').addEventListener('close',event=>{
+        const panel=event.currentTarget;
+        if(panel.open)return;
+        cancelReportMotion(panel);panel.classList.remove('is-open');delete panel.dataset.closing;
+    });
     el('back-to-map-btn').addEventListener('click',closeReportPanel);
     el('report-location-step').addEventListener('toggle',()=>{if(el('report-location-step').open) refreshMiniMap();});
     el('report-barangay').addEventListener('change',()=>{updateBarangayLabel();updateReportProgress();if(_steps.active==='barangay')advanceReport();});
@@ -55,10 +61,8 @@ export function initReportForm(onReportSuccess) {
         });
     }
     _formEl.addEventListener('input',updateReportProgress);
-    window.addEventListener('resize',()=>{cancelReportMotion(el('report-section'));settleReportTransition();updateReportProgress();refreshMiniMap();});
-    window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',()=>{
-        cancelReportMotion(el('report-section'));settleReportTransition();updateReportProgress();refreshMiniMap();
-    });
+    window.addEventListener('resize',handleReportViewportChange);
+    window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',handleReportViewportChange);
     updateReportText(); updateReportProgress();
     fetchBarangays().then(setupBarangayOptions).catch(()=>{});
     fetchContacts().then(rows=>{_contacts=rows;}).catch(()=>{});
@@ -89,12 +93,18 @@ function dismissDialog(dialog,className){
     dialog.dataset.closing='true';exitReportDialog(dialog,finish);
 }
 export function closeReportPanel(){dismissDialog(el('report-section'),'is-open');}
+function handleReportViewportChange() {
+    const panel=el('report-section');
+    if(!panel.open||panel.dataset.closing)return;
+    cancelReportMotion(panel);settleReportTransition();updateReportProgress();refreshMiniMap();
+}
 function setupFieldStep(details){
     details.querySelector('summary').addEventListener('click',event=>{
         event.preventDefault();
         const step=details.dataset.reportStep;
-        if(_transitioning||!_steps.available(step))return;
-        if(details.open){changeReportLayout(el('report-section'),()=>{_steps.fold();updateReportProgress();},{duration:260});return;}
+        const panel=el('report-section');
+        if(_transitioning||panel.dataset.closing||!_steps.available(step))return;
+        if(details.open){changeReportLayout(panel,()=>{_steps.fold();updateReportProgress();},{duration:260});return;}
         transitionReport(()=>{_riskExpanded=false;_steps.visit(step);});
     });
 }
@@ -103,8 +113,8 @@ function settleReportTransition() {
     if(change)change();
 }
 function transitionReport(change,{openingDuration=380}={}) {
-    if(_transitioning)return;
     const panel=el('report-section');
+    if(_transitioning||!panel.open||panel.dataset.closing)return;
     _pendingTransition=change;_transitioning=true;
     changeReportLayout(panel,()=>{_riskExpanded=false;applyDropdownOpen(false);updateReportProgress();},{duration:260});
     afterReportMotion(panel,()=>{
@@ -144,7 +154,14 @@ function renderMiniMap() {
             updateReportProgress();
         });
     }
-    if (_miniMapCtrl&&size!==_miniMapSize) {_miniMapSize=size;_miniMapCtrl.invalidate();}
+    if (!_miniMapCtrl) return;
+    if (size!==_miniMapSize) {_miniMapSize=size;_miniMapCtrl.invalidate();}
+
+    const barangay = selectedBarangay();
+    if (barangay && barangay.id !== _miniMapBarangayId && inBounds(barangay.center_lat, barangay.center_lng)) {
+        _miniMapCtrl.centerOn(barangay.center_lat, barangay.center_lng);
+        _miniMapBarangayId = barangay.id;
+    }
 }
 function setupBarangayOptions(rows) {
     _barangays=rows;
@@ -197,15 +214,15 @@ function setupBarangayOptions(rows) {
     if(focused)list.focus({preventScroll:true});
 }
 function updateBarangayLabel() {
-    const selected=_barangays.find(b=>String(b.id)===el('report-barangay').value);
+    const selected=selectedBarangay();
     el('report-barangay-options').querySelectorAll('[role="option"]').forEach(item=>{
         item.setAttribute('aria-selected',String(item.dataset.value===String(selected?.id)));
     });
     el('report-nearest-barangay').textContent=selected?S.flow.selectedBarangay(selected.name):'';
 }
 function setDropdownOpen(open,focusOption=false) {
-    if(_transitioning||_riskExpanded===open)return;
     const panel=el('report-section');
+    if(_transitioning||!panel.open||panel.dataset.closing||_riskExpanded===open)return;
     const change=()=>{_riskExpanded=open;applyDropdownOpen(open);};
     if(_steps.active==='risk'&&open) {
         changeReportLayout(panel,()=>{change();updateReportProgress();},{duration:420});
@@ -261,7 +278,7 @@ function validPin() {
     return _pinConfirmed&&inBounds(Number(el('report-lat').value),Number(el('report-lng').value));
 }
 function validBarangay() {
-    return _barangays.some(barangay=>String(barangay.id)===el('report-barangay').value);
+    return Boolean(selectedBarangay());
 }
 function photoError() {
     const photo=el('report-photo-input').files?.[0];
@@ -290,7 +307,7 @@ function stepAnswer(step) {
     if(step==='photo')return input.files?.[0]?.name||S.flow.skipped;
     if(CUSTOM_FACTOR_STEPS.includes(step)&&input.value==='other')return el(input.id+'-custom').value.trim();
     if(step==='category'||FACTOR_STEPS.includes(step))return input.value?input.selectedOptions[0].textContent:'';
-    if(step==='barangay')return _barangays.find(barangay=>String(barangay.id)===input.value)?.name||'';
+    if(step==='barangay')return selectedBarangay()?.name||'';
     return input?.value.trim()||S.flow.skipped;
 }
 function updateReportProgress() {
@@ -364,7 +381,7 @@ function showErrors(messages) {
 }
 async function handleFormSubmit(event) {
     event.preventDefault();
-    const submit=el('report-submit-btn');if(submit.disabled)return;
+    const submit=el('report-submit-btn');if(submit.disabled||el('report-section').dataset.closing)return;
     if(_steps.active!=='review'){advanceReport();return;}
     el('form-errors').classList.remove('is-visible');
     const live=isLive(),data=new FormData(_formEl),errors=[];
@@ -378,7 +395,7 @@ async function handleFormSubmit(event) {
     if(photo?.size&&!['image/jpeg','image/png','image/webp'].includes(photo.type))errors.push(S.flow.photoTypeError);
     if(errors.length){showErrors(errors);return;}
     if(live){for(const key of ['title','reported_level'])data.delete(key);}
-    const selected=_barangays.find(b=>String(b.id)===el('report-barangay').value);
+    const selected=selectedBarangay();
     const barangayName=selected?.name;
     submit.disabled=true;submit.setAttribute('aria-busy','true');submit.textContent=live?S.flow.savingLocation:S.flow.savingReport;
     // Emergency contacts appear immediately, independently of network or model requests.
@@ -399,6 +416,7 @@ async function handleFormSubmit(event) {
 }
 function resetReport() {
     _formEl.reset();_pinConfirmed=false;
+    _miniMapBarangayId = null;
     _steps.reset();_pendingTransition=null;_transitioning=false;_riskExpanded=false;
     _miniMapCtrl?.clear();
     el('report-coords-display').textContent=S.flow.noPin;el('report-location-summary').textContent=S.flow.pin;el('report-nearest-barangay').textContent='';

@@ -233,16 +233,17 @@ test('compact credits collapse on pointer leave, map interaction and focus exit 
 
 test('report zoom uses the main map increments and feedback without selecting a location',()=>{
  const f=scene(),elements=[],create=f.document.createElement,timers=[];
+ let reducedMotion=false;
  f.document.createElement=()=>{
   const node=create(),classes=new Set();
   node.classList={add:name=>classes.add(name),remove:name=>classes.delete(name),contains:name=>classes.has(name)};
   elements.push(node);return node;
  };
  const {exports:api}=loadFrontend('public/js/map.js',['initReportMiniMap'],{
-  MapUI:f.MapUI,document:f.document,window:{},setTimeout:callback=>{timers.push(callback);return timers.length;},clearTimeout(){},
+  MapUI:f.MapUI,document:f.document,window:{matchMedia:()=>({matches:reducedMotion})},setTimeout:callback=>{timers.push(callback);return timers.length;},clearTimeout(){},
   S:{flow:{zoomIn:'Palakihin ang mapa',zoomOut:'Paliitin ang mapa'}}});
  let changes=0;
- api.initReportMiniMap('report-minimap',()=>changes++);
+ const picker=api.initReportMiniMap('report-minimap',()=>changes++);
  const native=f.maps[0],control=elements.find(node=>node.className==='maplibregl-ctrl er-zoom-control');
  const zoomIn=control.querySelector('.er-zoom-in'),zoomOut=control.querySelector('.er-zoom-out');
  const notice=control.querySelector('.map-zoom-level');
@@ -257,6 +258,13 @@ test('report zoom uses the main map increments and feedback without selecting a 
  timers.pop()();assert.equal(notice.classList.contains('is-visible'),false);
  zoomOut.click();native.events.zoomend({});
  assert.equal(native.zoom,13);
+ picker.centerOn(13.7841,121.0722);
+ assert.deepEqual(Array.from(native.flight.center),[121.0722,13.7841]);
+ assert.equal(native.flight.zoom,15);
+ assert.equal(native.flight.duration,1200);
+ reducedMotion=true;
+ picker.centerOn(13.7142,121.0645);
+ assert.equal(native.flight.duration,0);
  assert.equal(changes,0,'zoom controls must never confirm or move the report pin');
  assert.equal(f.pins[0].visible,undefined);
  assert.equal(native.wheelDisabled,true,'scrolling the form must not zoom the picker');
